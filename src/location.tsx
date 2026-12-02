@@ -17,10 +17,10 @@ import { METHODS, tzOffset, type Method } from './util';
 /**
  * Device location for prayer times and qibla.
  *
- * The user's GPS position, once granted, is the source of truth for coordinates.
- * The device time zone provides the clock offset (GPS itself carries no time zone).
- * If permission is denied or unavailable, everything falls back to the city preset
- * chosen in Settings, so the app keeps working without location access.
+ * The user's GPS position is the only source of coordinates. The device time
+ * zone provides the clock offset (GPS itself carries no time zone). If
+ * permission is denied or no fix is available yet, there is no city fallback —
+ * the UI asks for location permission instead of showing approximate times.
  */
 
 export type GeoStatus = 'idle' | 'checking' | 'requesting' | 'granted' | 'denied' | 'unavailable';
@@ -36,7 +36,7 @@ interface LocationApi {
   coords: GeoCoords | null;
   status: GeoStatus;
   /** Request permission (if needed) and get a fresh position. Returns null on failure. */
-  refresh: () => Promise<GeoCoords | null>;
+  refresh: (silent?: boolean) => Promise<GeoCoords | null>;
 }
 
 const Ctx = createContext<LocationApi | null>(null);
@@ -55,7 +55,7 @@ export function deviceTzOffset(date: Date = new Date()): number {
   return 0;
 }
 
-/** Nearest preset city — used for the automatic calculation method and a friendly label. */
+/** Nearest preset city — used only to pick the automatic calculation method from real coordinates. */
 export function nearestCity(lat: number, lng: number): City {
   let best = CITIES[0];
   let bestD = Infinity;
@@ -76,7 +76,7 @@ function toCoords(pos: Location.LocationObject): GeoCoords {
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
     accuracy: pos.coords.accuracy ?? null,
-    at: Date.now(),
+    at: pos.timestamp || Date.now(),
   };
 }
 
@@ -89,75 +89,92 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<GeoStatus>('idle');
   const coordsRef = useRef<GeoCoords | null>(null);
   coordsRef.current = coords;
+  const statusRef = useRef<GeoStatus>('idle');
+  statusRef.current = status;
+  const busyRef = useRef(false);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
   const apply = useCallback((next: GeoCoords) => {
     coordsRef.current = next;
     setCoords(next);
-    setSettings({ geoLat: next.lat, geoLng: next.lng, geoAt: next.at });
+    setSettings({ geo: true, geoAsked: true, geoLat: next.lat, geoLng: next.lng, geoAt: next.at });
   }, [setSettings]);
 
-  const refresh = useCallback(async (): Promise<GeoCoords | null> => {
+  const refresh = useCallback(async (silent = false): Promise<GeoCoords | null> => {
+    if (busyRef.current) return null;
+    busyRef.current = true;
+    statusRef.current = 'checking';
     setStatus('checking');
 
-    // Some browsers do not expose the Permissions API. In that case skip the
-    // permission helpers entirely and let the geolocation call prompt the user.
     try {
-      let perm = await Location.getForegroundPermissionsAsync();
-      if (!perm.granted) {
-        if (perm.canAskAgain === false) {
-          setStatus('denied');
-          setSettings({ geo: false });
-          show('الوصول إلى الموقع غير مسموح — اختر مدينتك من الإعدادات', 'info');
-          return null;
-        }
-        setStatus('requesting');
-        perm = await Location.requestForegroundPermissionsAsync();
-        if (!perm.granted) {
-          setStatus('denied');
-          setSettings({ geo: false });
-          show('لم يُسمح بالوصول إلى الموقع — يمكنك اختيار مدينتك يدوياً', 'info');
-          return null;
-        }
-      }
-    } catch {
-      // No Permissions API (or the prompt cannot be queried) — continue and let
-      // getCurrentPositionAsync trigger the native/browser prompt.
-    }
-
-    try {
-      // Show a cached fix immediately when one is fresh enough, then refine it.
+      // Some browsers do not expose the Permissions API. In that case skip the
+      // permission helpers entirely and let the geolocation call prompt the user.
       try {
-        const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000, requiredAccuracy: 5000 });
-        if (last) apply(toCoords(last));
+        let perm = await Location.getForegroundPermissionsAsync();
+        if (!perm.granted) {
+          if (perm.canAskAgain === false) {
+            statusRef.current = 'denied';
+            setStatus('denied');
+            setSettings({ geo: false, geoAsked: true });
+            if (!silent) show('الوصول إلى الموقع غير مسموح — فعّل إذن الموقع من إعدادات جهازك', 'info');
+            return null;
+          }
+          statusRef.current = 'requesting';
+          setStatus('requesting');
+          perm = await Location.requestForegroundPermissionsAsync();
+          if (!perm.granted) {
+            statusRef.current = 'denied';
+            setStatus('denied');
+            setSettings({ geo: false, geoAsked: true });
+            if (!silent) show('لم يُسمح بالوصول إلى الموقع — يُرجى السماح لتحديد الموقع بدقة', 'info');
+            return null;
+          }
+        }
       } catch {
-        // No cached fix — fine, request a fresh one below.
+        // No Permissions API — continue and let getCurrentPositionAsync trigger prompt.
       }
 
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const next = toCoords(pos);
-      apply(next);
-      setStatus('granted');
-      return next;
-    } catch (e: any) {
-      if (Platform.OS === 'web' && (e?.code === 1 || /denied/i.test(String(e?.message || '')))) {
-        setStatus('denied');
-        setSettings({ geo: false });
-        show('لم يُسمح بالوصول إلى الموقع — يمكنك اختيار مدينتك يدوياً', 'info');
+      try {
+        // Show a cached fix immediately when one is fresh enough, then refine it.
+        try {
+          const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000, requiredAccuracy: 5000 });
+          if (last) apply(toCoords(last));
+        } catch {
+          // No cached fix — fine, request a fresh one below.
+        }
+
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const next = toCoords(pos);
+        apply(next);
+        statusRef.current = 'granted';
+        setStatus('granted');
+        return next;
+      } catch (e: any) {
+        if (Platform.OS === 'web' && (e?.code === 1 || /denied/i.test(String(e?.message || '')))) {
+          statusRef.current = 'denied';
+          setStatus('denied');
+          setSettings({ geo: false, geoAsked: true });
+          if (!silent) show('لم يُسمح بالوصول إلى الموقع — يُرجى السماح لتحديد الموقع بدقة', 'info');
+          return null;
+        }
+        // User tapped "No, thanks" on Android Location Accuracy or location services are off.
+        // Mark geo: false so we never re-prompt automatically in a loop.
+        statusRef.current = 'unavailable';
+        setStatus('unavailable');
+        setSettings({ geo: false, geoAsked: true });
+        if (!silent) show('تعذّر تحديد الموقع — تأكد من تفعيل خدمة الموقع ثم أعد المحاولة', 'error');
         return null;
       }
-      setStatus('unavailable');
-      show('تعذّر تحديد الموقع — تأكد من تشغيل خدمة الموقع ثم أعد المحاولة', 'error');
-      return null;
+    } finally {
+      busyRef.current = false;
     }
   }, [apply, setSettings, show]);
 
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
 
-  // Restore the last saved fix and, on first run, ask for permission once when
-  // location-based prayer times are enabled (the default).
+  // Restore the last saved fix and, on first run, ask for permission once.
   const bootRef = useRef(false);
   useEffect(() => {
     if (!hydrated || bootRef.current) return;
@@ -175,39 +192,42 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       setCoords(saved);
     }
 
-    if (!s.geo) return;
-
-    Location.getForegroundPermissionsAsync()
-      .then((perm) => {
-        if (perm.granted) {
-          refreshRef.current();
-        } else if (perm.canAskAgain !== false && !s.geoAsked) {
-          // Ask once automatically; later attempts come from an explicit user action.
-          setSettings({ geoAsked: true });
-          refreshRef.current();
-        } else {
+    // If the user has already been asked, only refresh silently if permission is granted AND geo wasn't declined.
+    if (s.geoAsked) {
+      if (!s.geo) {
+        statusRef.current = 'denied';
+        setStatus('denied');
+        return;
+      }
+      Location.getForegroundPermissionsAsync()
+        .then((perm) => {
+          if (perm.granted) {
+            refreshRef.current(true);
+          } else {
+            statusRef.current = 'denied';
+            setStatus('denied');
+          }
+        })
+        .catch(() => {
+          statusRef.current = 'denied';
           setStatus('denied');
-        }
-      })
-      .catch(() => {
-        // Permissions API unavailable (notably some browsers): ask by requesting
-        // a position directly, which triggers the browser's own prompt — once.
-        if (s.geoAsked) {
-          setStatus('denied');
-          return;
-        }
-        setSettings({ geoAsked: true });
-        refreshRef.current();
-      });
-  }, [hydrated]);
+        });
+      return;
+    }
 
-  // Refresh silently when the app returns to the foreground with a stale fix.
+    // First-ever launch: the home permission modal asks; qibla/prayer screens
+    // also request on focus. No silent auto-prompt here.
+  }, [hydrated, setSettings]);
+
+  // Refresh silently ONLY when we already have a granted fix and it becomes stale (>10 min).
+  // Never re-trigger when permission is denied/unavailable or coords are missing.
   useEffect(() => {
     if (Platform.OS === 'web' || !settings.geo) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
+      if (statusRef.current !== 'granted' || busyRef.current) return;
       const c = coordsRef.current;
-      if (!c || Date.now() - c.at > 10 * 60 * 1000) refreshRef.current();
+      if (c && Date.now() - c.at > 10 * 60 * 1000) refreshRef.current(true);
     });
     return () => sub.remove();
   }, [settings.geo]);
@@ -229,12 +249,9 @@ export interface PrayerLocation {
   tz: number;
   method: Method;
   methodKey: string;
-  /** Primary label: "موقعي الحالي" or "دبي، الإمارات". */
+  /** "موقعي الحالي" when a fix exists, otherwise "الموقع غير متاح". */
   label: string;
-  /** Secondary label: nearest city when using GPS. */
-  sub: string;
   isGeo: boolean;
-  city: City;
   near: City;
   accuracy: number | null;
   at: number | null;
@@ -243,31 +260,28 @@ export interface PrayerLocation {
 
 /**
  * Resolves the coordinates, time zone, and calculation method for prayer times.
- * With GPS enabled, the position is used directly and the method follows the
- * nearest preset city when the setting is "auto". Otherwise the selected city
- * preset is used, exactly as before.
+ * Uses the device GPS position when available, and falls back to a default city
+ * (مكة المكرمة) for prayer times when location permission is not granted.
  */
 export function usePrayerLocation(date: Date = new Date()): PrayerLocation {
   const { settings } = useSettings();
   const { coords, status } = useLocation();
 
-  const city = getCity(settings.city);
-  const useGeo = settings.geo && coords != null;
-  const near = useGeo ? nearestCity(coords!.lat, coords!.lng) : city;
-  const methodKey = settings.method === 'auto' ? (useGeo ? near.method : city.method) : settings.method;
+  const useGeo = coords != null && status !== 'denied';
+  const fallback = getCity('makkah');
+  const near = useGeo ? nearestCity(coords!.lat, coords!.lng) : fallback;
+  const methodKey = settings.method === 'auto' ? near.method : settings.method;
   const method = METHODS[methodKey] || METHODS.umm;
-  const tz = useGeo ? deviceTzOffset(date) : (tzOffset(city.tz, date) ?? city.off);
+  const tz = useGeo ? deviceTzOffset(date) : (tzOffset(fallback.tz, date) ?? fallback.off);
 
   return {
-    lat: useGeo ? coords!.lat : city.lat,
-    lng: useGeo ? coords!.lng : city.lng,
+    lat: useGeo ? coords!.lat : fallback.lat,
+    lng: useGeo ? coords!.lng : fallback.lng,
     tz,
     method,
     methodKey,
-    label: useGeo ? 'موقعي الحالي' : city.ar + '، ' + city.country,
-    sub: useGeo ? 'أقرب مدينة: ' + near.ar + ' · ' + near.country : city.ar + ' · ' + city.country,
+    label: useGeo ? 'موقعي الحالي' : fallback.ar,
     isGeo: useGeo,
-    city,
     near,
     accuracy: useGeo ? coords!.accuracy : null,
     at: useGeo ? coords!.at : null,

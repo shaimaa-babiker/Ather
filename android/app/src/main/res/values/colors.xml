@@ -1,0 +1,6 @@
+<resources>
+  <color name="splashscreen_background">#050E1E</color>
+  <color name="colorPrimary">#023c69</color>
+  <color name="activityBackground">#051020</color>
+  <color name="ic_launcher_background">#030E30</color>
+</resources>

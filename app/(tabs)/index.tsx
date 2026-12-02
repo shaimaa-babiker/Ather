@@ -5,10 +5,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { FONTS } from '../../src/theme';
 import { useData, useSettings, useTheme, useToast } from '../../src/store';
-import { addDays, ar, fClock, fHijri, hijri, prayers, streak, type PK } from '../../src/util';
+import { addDays, ar, dkey, fClock, fHijri, hijri, prayers, streak, type PK } from '../../src/util';
 import { surah } from '../../src/data';
-import { usePrayerLocation } from '../../src/location';
-import { BeadsIcon, BookIcon, HandsIcon, Ornament, PatternBG } from '../../src/art';
+import { dbGetDuaOfTheDay } from '../../src/db';
+import { useLocation, usePrayerLocation } from '../../src/location';
+import { LocationCard } from '../../src/LocationCard';
+import { BeadsIcon, BookIcon, DuaIcon, Ornament, PatternBG } from '../../src/art';
 import { Reveal, Screen } from '../../src/ui';
 import { MOSQUE_IMAGES } from '../../assets/images';
 
@@ -22,12 +24,13 @@ const MUTED = '#78716C';
 
 export default function Home() {
   const { p } = useTheme();
-  const { data } = useData();
-  const { settings } = useSettings();
+  const { data, fav, isFav } = useData();
+  const { settings, setSettings } = useSettings();
   const { show } = useToast();
   const router = useRouter();
+  const geo = useLocation();
 
-  const [favVerse, setFavVerse] = useState(false);
+  const isDark = settings.mode === 'dark';
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     const iv = setInterval(() => setClock(Date.now()), 30_000);
@@ -36,6 +39,9 @@ export default function Home() {
   const now = new Date(clock);
   const st = streak(data.daily);
   const last = data.last && surah(data.last.s);
+  const dayKey = dkey(now);
+  const dailyDua = useMemo(() => dbGetDuaOfTheDay(), [dayKey]);
+  const dailyDuaSaved = isFav('D', String(dailyDua.id));
 
   // ── Next Prayer Calculation for the current location ──
   const loc = usePrayerLocation(now);
@@ -63,29 +69,29 @@ export default function Home() {
     const tomorrow = addDays(now, 1);
     const t2 = prayers(tomorrow, loc.lat, loc.lng, loc.tz, loc.method, settings.asr === 'hanafi' ? 2 : 1, hijri(tomorrow).month === 9);
     return { l: 'الفجر', time: fClock(t2.fajr, settings.f24) };
-  }, [times, loc.tz, loc.lat, loc.lng, loc.methodKey, settings.asr, settings.f24, now.getTime()]);
+  }, [times, loc.tz, loc.lat, loc.lng, loc.methodKey, loc.isGeo, settings.asr, settings.f24, now.getTime()]);
 
   /* ── 4 Essential Quick Hubs ── */
   const hubs = [
     {
       label: 'الأذكار',
       route: '/adhkar',
-      icon: <BeadsIcon size={24} color={NAVY} />,
+      icon: <BeadsIcon size={26} color={NAVY} />,
     },
     {
       label: 'أسماء الله الحسنى',
       route: '/names',
-      icon: <Ionicons name="sparkles-outline" size={22} color={NAVY} />,
+      icon: <Ionicons name="sparkles-outline" size={24} color={NAVY} />,
     },
     {
       label: 'الأدعية',
       route: '/duas',
-      icon: <HandsIcon size={24} color={NAVY} />,
+      icon: <DuaIcon size={33} color={NAVY} />,
     },
     {
-      label: 'القبلة والمواقيت',
+      label: 'القبلة',
       route: '/qibla',
-      icon: <Ionicons name="compass-outline" size={23} color={NAVY} />,
+      icon: <Ionicons name="compass-outline" size={25} color={NAVY} />,
     },
   ];
 
@@ -275,7 +281,7 @@ export default function Home() {
                 }}>
                 <Ionicons name="play-circle" size={16} color={GOLD} />
                 <Text style={{ fontFamily: FONTS.uiBold, fontSize: 11.5, color: '#FFFFFF' }}>
-                  {last ? last.ar + ' · ص ' + ar(data.last.page + 1) : 'سورة الكهف · ص ٢٩٣'}
+                  {last ? `${last.ar} · ص ${ar(data.last.page + 1)}` : 'ابدأ القراءة · الفاتحة'}
                 </Text>
               </View>
 
@@ -352,7 +358,7 @@ export default function Home() {
         </View>
       </Reveal>
 
-      {/* ── 4. Spiritual Verse of the Day (Calm, Parchment Sanctuary) ── */}
+      {/* ── 4. Daily Dua (Calm, Parchment Sanctuary) ── */}
       <Reveal delay={220}>
         <View
           style={{
@@ -361,127 +367,263 @@ export default function Home() {
             borderWidth: 1,
             borderColor: BORDER,
             paddingHorizontal: 18,
-            paddingVertical: 18,
+            paddingVertical: 22,
+            minHeight: 230,
             alignItems: 'center',
-            gap: 10,
+            justifyContent: 'center',
+            gap: 12,
           }}>
           {/* Subtle Decorative Ornament */}
           <Ornament width={160} color={GOLD} />
 
-          {/* Centered Verse */}
+          {/* Centered Daily Dua */}
           <Text
             style={{
-              fontFamily: FONTS.display,
+              fontFamily: FONTS.displayReg,
               fontSize: 20,
               color: NAVY,
               textAlign: 'center',
               lineHeight: 34,
               paddingHorizontal: 8,
             }}>
-            « وَقُل رَّبِّ زِدْنِي عِلْمًا »
+            {dailyDua.text}
           </Text>
 
-          {/* Bottom Reference & Action */}
+          {/* Bottom Decorative Ornament */}
+          <Ornament width={160} color={GOLD} />
+
+          {/* Bottom Action */}
           <View
             style={{
               flexDirection: 'row-reverse',
               alignItems: 'center',
-              justifyContent: 'space-between',
+              justifyContent: 'flex-end',
               width: '100%',
               paddingTop: 6,
               borderTopWidth: 1,
               borderTopColor: '#F4F1EB',
             }}>
-            <Text style={{ fontFamily: FONTS.uiMed, fontSize: 11.5, color: MUTED }}>
-              سورة طه · آية ١١٤
-            </Text>
-
             <Pressable
               onPress={() => {
-                setFavVerse(!favVerse);
-                show(favVerse ? 'أُزيلت من المفضلة' : 'حُفظت الآية في المفضلة ♥');
+                const removed = fav('D', String(dailyDua.id));
+                show(removed ? 'أُزيل الدعاء من المفضلة' : 'حُفظ الدعاء في المفضلة', removed ? 'info' : 'success');
               }}
               hitSlop={8}
               style={{
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: favVerse ? '#FEF2F2' : '#F8FAFC',
+                backgroundColor: dailyDuaSaved ? '#FEF2F2' : '#F8FAFC',
                 borderWidth: 1,
-                borderColor: favVerse ? '#FECACA' : BORDER,
+                borderColor: dailyDuaSaved ? '#FECACA' : BORDER,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
               <Ionicons
-                name={favVerse ? 'heart' : 'heart-outline'}
+                name={dailyDuaSaved ? 'heart' : 'heart-outline'}
                 size={16}
-                color={favVerse ? '#EF4444' : '#94A3B8'}
+                color={dailyDuaSaved ? '#EF4444' : '#94A3B8'}
               />
             </Pressable>
           </View>
         </View>
       </Reveal>
 
-      {/* ── 5. Unified Daily Tracker Ribbon (Clean & Seamless) ── */}
+      {/* ── 5. Next Prayer Banner (Luxury Midnight-Navy & Gold Islamic Card) ── */}
       <Reveal delay={280}>
-        <View
-          style={{
-            backgroundColor: CARD,
-            borderRadius: 16,
+        <Pressable
+          onPress={() => router.navigate('/prayer' as any)}
+          style={({ pressed }) => ({
+            borderRadius: 22,
+            overflow: 'hidden',
             borderWidth: 1,
-            borderColor: BORDER,
+            borderColor: 'rgba(201,169,110,0.34)',
             marginTop: 14,
-            paddingVertical: 14,
-            flexDirection: 'row-reverse',
-            alignItems: 'center',
-          }}>
-          {/* 1. المواظبة */}
-          <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="flame-outline" size={16} color={NAVY} />
-              <Text style={{ fontFamily: FONTS.uiBlack, fontSize: 16, color: NAVY }}>
-                {ar(st)}
-              </Text>
+            backgroundColor: '#071428',
+            shadowColor: NAVY,
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: isDark ? 0.40 : 0.18,
+            shadowRadius: 16,
+            elevation: 4,
+            opacity: pressed ? 0.93 : 1,
+          })}>
+          <LinearGradient
+            colors={['#071428', '#0C2142', '#122D58']}
+            start={{ x: 1, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+          />
+          <PatternBG color={GOLD} opacity={0.055} />
+
+          {/* Subtle inner gold hairline frame */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 5,
+              left: 5,
+              right: 5,
+              bottom: 5,
+              borderRadius: 17,
+              borderWidth: 0.6,
+              borderColor: 'rgba(201,169,110,0.18)',
+            }}
+          />
+
+          <View style={{ paddingHorizontal: 18, paddingVertical: 16 }}>
+            <View
+              style={{
+                flexDirection: 'row-reverse',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}>
+              {/* Right: Gold Islamic Medallion + Prayer Title & Location */}
+              <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 13, flex: 1 }}>
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    backgroundColor: 'rgba(201,169,110,0.12)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(201,169,110,0.42)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                  <Ionicons
+                    name={
+                      nextPrayer?.l === 'الفجر' || nextPrayer?.l === 'العشاء'
+                        ? 'cloudy-night-outline'
+                        : nextPrayer?.l === 'المغرب'
+                          ? 'moon-outline'
+                          : nextPrayer?.l === 'الظهر'
+                            ? 'sunny-outline'
+                            : 'partly-sunny-outline'
+                    }
+                    size={22}
+                    color={GOLD}
+                  />
+                </View>
+
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 5 }}>
+                    <Text style={{ fontSize: 9, color: GOLD }}>✦</Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontFamily: FONTS.uiBold,
+                        fontSize: 10.5,
+                        color: GOLD,
+                        textAlign: 'right',
+                        letterSpacing: 0.3,
+                      }}>
+                      الصلاة القادمة
+                    </Text>
+                  </View>
+
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: FONTS.display,
+                      fontSize: 21,
+                      color: '#FFFFFF',
+                      textAlign: 'right',
+                      lineHeight: 28,
+                      marginTop: 1,
+                    }}>
+                    {nextPrayer ? `صلاة ${nextPrayer.l}` : 'مواقيت الصلاة'}
+                  </Text>
+
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: FONTS.ui,
+                      fontSize: 11,
+                      color: '#CBD5E1',
+                      textAlign: 'right',
+                      marginTop: 1,
+                    }}>
+                    {loc.isGeo ? 'مواقيت موقعك الحالي' : `حسب توقيت ${loc.label}`}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Left: Gold-Rimmed Time Capsule + Chevron */}
+              <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
+                <View
+                  style={{
+                    backgroundColor: 'rgba(201,169,110,0.14)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(201,169,110,0.42)',
+                    paddingHorizontal: 13,
+                    paddingVertical: 8,
+                    borderRadius: 14,
+                    alignItems: 'center',
+                  }}>
+                  <Text
+                    style={{
+                      fontFamily: FONTS.uiBlack,
+                      fontSize: 15,
+                      color: '#F8E7C0',
+                    }}>
+                    {nextPrayer ? nextPrayer.time : '--:--'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-back" size={16} color="rgba(201,169,110,0.85)" />
+              </View>
             </View>
-            <Text style={{ fontFamily: FONTS.ui, fontSize: 10.5, color: MUTED }}>
-              يوم مواظبة
-            </Text>
+
+            {!loc.isGeo ? (
+              <Pressable
+                onPress={async (e) => {
+                  e.stopPropagation?.();
+                  setSettings({ geo: true, geoAsked: true });
+                  const c = await geo.refresh();
+                  if (c) show('تم تحديث المواقيت حسب موقعك ✓', 'success');
+                }}
+                hitSlop={6}
+                style={({ pressed }) => ({
+                  marginTop: 12,
+                  paddingTop: 10,
+                  borderTopWidth: 0.8,
+                  borderTopColor: 'rgba(201,169,110,0.20)',
+                  flexDirection: 'row-reverse',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  opacity: pressed ? 0.78 : 1,
+                })}>
+                <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="location-outline" size={14} color={GOLD} />
+                  <Text
+                    style={{
+                      fontFamily: FONTS.uiMed,
+                      fontSize: 11.5,
+                      color: '#E2E8F0',
+                    }}>
+                    هل تريد المواقيت حسب موقعك الحالي؟
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: GOLD,
+                    borderRadius: 999,
+                    paddingHorizontal: 11,
+                    paddingVertical: 4,
+                  }}>
+                  <Text
+                    style={{
+                      fontFamily: FONTS.uiBold,
+                      fontSize: 10.5,
+                      color: '#071428',
+                    }}>
+                    تغيير لموقعك
+                  </Text>
+                </View>
+              </Pressable>
+            ) : null}
           </View>
-
-          {/* Divider */}
-          <View style={{ width: 1, height: 26, backgroundColor: '#E8E2D8' }} />
-
-          {/* 2. التسبيحات */}
-          <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="repeat-outline" size={16} color={NAVY} />
-              <Text style={{ fontFamily: FONTS.uiBlack, fontSize: 16, color: NAVY }}>
-                {ar(data.total.dhikr)}
-              </Text>
-            </View>
-            <Text style={{ fontFamily: FONTS.ui, fontSize: 10.5, color: MUTED }}>
-              تسبيحة
-            </Text>
-          </View>
-
-          {/* Divider */}
-          <View style={{ width: 1, height: 26, backgroundColor: '#E8E2D8' }} />
-
-          {/* 3. القبلة ومواقيت الصلاة */}
-          <Pressable
-            onPress={() => router.navigate('/qibla' as any)}
-            style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="compass-outline" size={16} color={NAVY} />
-              <Text style={{ fontFamily: FONTS.uiBlack, fontSize: 13.5, color: NAVY }}>
-                {nextPrayer ? `${nextPrayer.l} ${nextPrayer.time}` : 'القبلة'}
-              </Text>
-            </View>
-            <Text style={{ fontFamily: FONTS.ui, fontSize: 10.5, color: MUTED }}>
-              {loc.isGeo ? 'مواقيت موقعك الحالي' : 'مواقيت ' + loc.city.ar}
-            </Text>
-          </Pressable>
-        </View>
+        </Pressable>
       </Reveal>
 
     </Screen>

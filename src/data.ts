@@ -1,5 +1,7 @@
 declare const require: any;
 const Q: any = require('./quran.json');
+import { MORNING_AZKAR } from './morning-azkar.ts';
+import { EVENING_AZKAR } from './evening-azkar.ts';
 
 // ── أذكار حصن المسلم — يُحمَّل من azkar.json إذا وُجد، وإلا يبقى null
 let AZ: any = null;
@@ -132,10 +134,182 @@ const NT: [string, string, string][] = [
 ['الصَّبُور','As-Sabur','الذي لا يعاجل بالعقوبة ويُمهل بحكمة']];
 export const NAMES: Name[] = NT.map((t, i) => ({ id: i + 1, ar: t[0], tr: t[1], mean: t[2] }));
 
-export interface Dhikr { text: string; count: number; ref: string; virtue?: string }
+export interface DhikrSourceLink { label: string; url: string }
+export interface DhikrSource {
+  subtitle?: string;
+  body: string;
+  explanation?: string;
+  refsTitle?: string;
+  links: DhikrSourceLink[];
+  refLinks?: DhikrSourceLink[];
+}
+export interface Dhikr { text: string; count: number; ref: string; virtue?: string; source?: DhikrSource }
 export interface ASet { id: string; title: string; tag: string; desc: string; icon: string; min: number; items: Dhikr[] }
 
-// ── خريطة أيقونات ذكية: تطابق بالكلمات المفتاحية في العنوان
+// ── خريطة أيقونات دقيقة وشاملة لكل باب من أبواب حصن المسلم
+const CATEGORY_ICONS: Record<string, string> = {
+  morning: 'sunny-outline',
+  evening: 'moon-outline',
+  waking: 'partly-sunny-outline',
+  prayer: 'business-outline',
+  sleep: 'bed-outline',
+  '2': 'shirt-outline',
+  '3': 'sparkles-outline',
+  '4': 'gift-outline',
+  '5': 'body-outline',
+  '6': 'enter-outline',
+  '7': 'exit-outline',
+  '8': 'water-outline',
+  '9': 'sparkles-outline',
+  '10': 'exit-outline',
+  '11': 'home-outline',
+  '12': 'footsteps-outline',
+  '13': 'log-in-outline',
+  '14': 'log-out-outline',
+  '15': 'notifications-outline',
+  '16': 'hand-right-outline',
+  '17': 'arrow-down-circle-outline',
+  '18': 'arrow-up-circle-outline',
+  '19': 'disc-outline',
+  '20': 'pause-circle-outline',
+  '21': 'book-outline',
+  '22': 'finger-print-outline',
+  '23': 'heart-circle-outline',
+  '24': 'shield-checkmark-outline',
+  '26': 'compass-outline',
+  '29': 'repeat-outline',
+  '30': 'alarm-outline',
+  '31': 'eye-outline',
+  '32': 'moon-outline',
+  '33': 'checkmark-done-circle-outline',
+  '34': 'cloud-outline',
+  '35': 'sunny-outline',
+  '36': 'shield-outline',
+  '37': 'lock-closed-outline',
+  '38': 'flash-outline',
+  '39': 'warning-outline',
+  '40': 'help-circle-outline',
+  '41': 'cash-outline',
+  '42': 'volume-mute-outline',
+  '43': 'key-outline',
+  '44': 'refresh-circle-outline',
+  '45': 'flame-outline',
+  '46': 'shield-half-outline',
+  '47': 'happy-outline',
+  '48': 'people-outline',
+  '49': 'medkit-outline',
+  '50': 'fitness-outline',
+  '51': 'pulse-outline',
+  '52': 'chatbubble-ellipses-outline',
+  '53': 'umbrella-outline',
+  '54': 'eye-off-outline',
+  '55': 'flower-outline',
+  '56': 'ribbon-outline',
+  '57': 'heart-half-outline',
+  '58': 'arrow-down-outline',
+  '59': 'leaf-outline',
+  '60': 'trail-sign-outline',
+  '61': 'swap-horizontal-outline',
+  '62': 'thunderstorm-outline',
+  '63': 'cloud-download-outline',
+  '64': 'rainy-outline',
+  '65': 'water-outline',
+  '66': 'sunny-outline',
+  '67': 'moon-outline',
+  '68': 'cafe-outline',
+  '69': 'restaurant-outline',
+  '70': 'checkmark-circle-outline',
+  '71': 'heart-outline',
+  '72': 'wine-outline',
+  '73': 'home-outline',
+  '74': 'hourglass-outline',
+  '75': 'hand-left-outline',
+  '76': 'nutrition-outline',
+  '77': 'thermometer-outline',
+  '78': 'chatbox-outline',
+  '79': 'heart-circle-outline',
+  '80': 'car-outline',
+  '81': 'lock-open-outline',
+  '82': 'bonfire-outline',
+  '83': 'accessibility-outline',
+  '84': 'chatbubbles-outline',
+  '85': 'refresh-outline',
+  '86': 'shield-checkmark-outline',
+  '87': 'gift-outline',
+  '88': 'shield-outline',
+  '89': 'heart-outline',
+  '90': 'wallet-outline',
+  '91': 'card-outline',
+  '92': 'infinite-outline',
+  '93': 'sparkles-outline',
+  '94': 'navigate-circle-outline',
+  '95': 'car-sport-outline',
+  '96': 'airplane-outline',
+  '97': 'business-outline',
+  '98': 'cart-outline',
+  '99': 'warning-outline',
+  '100': 'hand-right-outline',
+  '101': 'hand-left-outline',
+  '102': 'trending-up-outline',
+  '103': 'partly-sunny-outline',
+  '104': 'bed-outline',
+  '105': 'return-down-back-outline',
+  '106': 'scale-outline',
+  '107': 'star-outline',
+  '108': 'megaphone-outline',
+  '109': 'chatbubble-outline',
+  '110': 'volume-high-outline',
+  '111': 'moon-outline',
+  '112': 'bandage-outline',
+  '113': 'thumbs-up-outline',
+  '114': 'medal-outline',
+  '115': 'navigate-outline',
+  '116': 'cube-outline',
+  '117': 'prism-outline',
+  '118': 'walk-outline',
+  '119': 'flame-outline',
+  '120': 'compass-outline',
+  '121': 'disc-outline',
+  '122': 'happy-outline',
+  '123': 'trophy-outline',
+  '124': 'bandage-outline',
+  '125': 'eye-outline',
+  '126': 'alert-circle-outline',
+  '127': 'cut-outline',
+  '128': 'shield-half-outline',
+  '129': 'refresh-circle-outline',
+  '130': 'sparkles-outline',
+  '131': 'finger-print-outline',
+  '132': 'library-outline',
+};
+
+// أيقونات بديلة متنوعة مستوحاة من السكينة الإسلامية لمنع أي تكرار
+const VARIETY_ICONS = [
+  'sparkles-outline',
+  'book-outline',
+  'heart-outline',
+  'shield-checkmark-outline',
+  'leaf-outline',
+  'star-outline',
+  'library-outline',
+  'compass-outline',
+  'flower-outline',
+  'moon-outline',
+  'sunny-outline',
+  'ribbon-outline',
+];
+
+function iconForTitle(title: string, id?: string): string {
+  if (id && CATEGORY_ICONS[id]) return CATEGORY_ICONS[id];
+  for (const [kws, icon] of ICON_MAP) {
+    if (kws.some(kw => title.includes(kw))) return icon;
+  }
+  // توزيع متوازن مبني على عنوان الذكر لمنع تكرار أيقونة واحدة
+  let hash = 0;
+  for (let i = 0; i < title.length; i++) hash = (hash << 5) - hash + title.charCodeAt(i);
+  return VARIETY_ICONS[Math.abs(hash) % VARIETY_ICONS.length];
+}
+
 const ICON_MAP: [string[], string][] = [
   [['صباح'],            'sunny-outline'],
   [['مساء'],            'moon-outline'],
@@ -150,56 +324,18 @@ const ICON_MAP: [string[], string][] = [
   [['استغفار', 'توبة'],  'refresh-circle-outline'],
   [['تسبيح', 'تحميد', 'تكبير'], 'repeat-outline'],
   [['قرآن'],            'book-outline'],
-  [['دعاء', 'ابتهال'],  'hand-left-outline'],
   [['حصن', 'تعوذ', 'شيطان', 'سحر', 'عين'], 'shield-outline'],
-  [['صباح', 'مساء'],    'time-outline'],
   [['جنازة', 'قبر', 'موت'], 'flower-outline'],
   [['زواج', 'نكاح'],    'heart-outline'],
   [['تجارة', 'سوق'],    'storefront-outline'],
   [['هم', 'غم', 'حزن', 'كرب'], 'thunderstorm-outline'],
 ];
-
-function iconForTitle(title: string): string {
-  for (const [kws, icon] of ICON_MAP) {
-    if (kws.some(kw => title.includes(kw))) return icon;
-  }
-  return 'ellipsis-horizontal-circle-outline';
-}
 const KURSI = 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ';
 const QUL = 'قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ ۝ قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ ۝ قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ';
-const SAYYID = 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ';
-const BISM = 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ';
-const RADEET = 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا';
-const HASBI = 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ';
-const YAHAYY = 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ';
 const SUBH = 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ';
 const TAHLIL = 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ';
 // ── البيانات الثابتة الافتراضية (تُستخدم إذا لم يُشغَّل fetch:azkar بعد)
 const ADHKAR_STATIC: ASet[] = [
-  { id: 'morning', title: 'أذكار الصباح', tag: 'ابدأ يومك بذكر الله', desc: 'حصِّن يومك بعد الفجر', icon: 'sunny-outline', min: 6, items: [
-    { text: KURSI, count: 1, ref: 'البقرة: ٢٥٥', virtue: 'من قالها حين يصبح أُجير من الجن حتى يمسي' },
-    { text: QUL, count: 3, ref: 'أبو داود والترمذي', virtue: 'من قالها ثلاثاً حين يصبح وحين يمسي كفته من كل شيء' },
-    { text: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ', count: 1, ref: 'رواه مسلم' },
-    { text: SAYYID, count: 1, ref: 'رواه البخاري', virtue: 'سيد الاستغفار — من قالها موقناً بها حين يصبح فمات من يومه دخل الجنة' },
-    { text: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ', count: 1, ref: 'رواه الترمذي' },
-    { text: BISM, count: 3, ref: 'أبو داود والترمذي', virtue: 'من قالها ثلاثاً لم يضره شيء' },
-    { text: RADEET, count: 3, ref: 'رواه أبو داود' },
-    { text: YAHAYY, count: 1, ref: 'رواه الحاكم' },
-    { text: HASBI, count: 7, ref: 'رواه أبو داود', virtue: 'كفاه الله ما أهمّه من أمر الدنيا والآخرة' },
-    { text: SUBH, count: 100, ref: 'رواه مسلم', virtue: 'حُطّت خطاياه وإن كانت مثل زبد البحر' },
-    { text: TAHLIL, count: 10, ref: 'متفق عليه' }] },
-  { id: 'evening', title: 'أذكار المساء', tag: 'اختم يومك بذكر الله', desc: 'حصِّن ليلتك بعد العصر', icon: 'moon-outline', min: 6, items: [
-    { text: KURSI, count: 1, ref: 'البقرة: ٢٥٥', virtue: 'من قالها حين يمسي أُجير من الجن حتى يصبح' },
-    { text: QUL, count: 3, ref: 'أبو داود والترمذي' },
-    { text: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا', count: 1, ref: 'رواه مسلم' },
-    { text: SAYYID, count: 1, ref: 'رواه البخاري' },
-    { text: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ', count: 1, ref: 'رواه الترمذي' },
-    { text: BISM, count: 3, ref: 'أبو داود والترمذي' },
-    { text: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ', count: 3, ref: 'رواه مسلم', virtue: 'لم يضره من شيء تلك الليلة' },
-    { text: RADEET, count: 3, ref: 'رواه أبو داود' },
-    { text: YAHAYY, count: 1, ref: 'رواه الحاكم' },
-    { text: HASBI, count: 7, ref: 'رواه أبو داود' },
-    { text: SUBH, count: 100, ref: 'رواه مسلم' }] },
   { id: 'waking', title: 'أذكار الاستيقاظ', tag: 'أول ما تفتح عينيك', desc: 'حمدٌ وثناء عند بداية اليوم', icon: 'partly-sunny-outline', min: 2, items: [
     { text: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', count: 1, ref: 'رواه البخاري' },
     { text: 'الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لِي بِذِكْرِهِ', count: 1, ref: 'رواه الترمذي' },
@@ -226,8 +362,8 @@ const ADHKAR_STATIC: ASet[] = [
 
 // ── البيانات الوصفية للمجموعات الأساسية الخمس (ثابتة دائماً)
 const CORE_META: Omit<ASet, 'items'>[] = [
-  { id: 'morning', title: 'أذكار الصباح',    tag: 'ابدأ يومك بذكر الله',   desc: 'حصِّن يومك بعد الفجر',       icon: 'sunny-outline',       min: 6 },
-  { id: 'evening', title: 'أذكار المساء',    tag: 'اختم يومك بذكر الله',   desc: 'حصِّن ليلتك بعد العصر',      icon: 'moon-outline',        min: 6 },
+  { id: 'morning', title: 'أذكار الصباح',    tag: 'ابدأ يومك بذكر الله',   desc: 'حصِّن يومك بعد الفجر',       icon: 'sunny-outline',       min: 9 },
+  { id: 'evening', title: 'أذكار المساء',    tag: 'اختم يومك بذكر الله',   desc: 'حصِّن ليلتك بعد العصر',      icon: 'moon-outline',        min: 12 },
   { id: 'waking',  title: 'أذكار الاستيقاظ', tag: 'أول ما تفتح عينيك',    desc: 'حمدٌ وثناء عند بداية اليوم',  icon: 'partly-sunny-outline', min: 2 },
   { id: 'prayer',  title: 'أذكار بعد الصلاة', tag: 'دبر كل صلاة مكتوبة', desc: 'تسبيح وتحميد وتكبير',         icon: 'business-outline',    min: 3 },
   { id: 'sleep',   title: 'أذكار النوم',     tag: 'نم على ذكر الله',        desc: 'راحة القلب وطمأنينة الليل',   icon: 'bed-outline',         min: 4 },
@@ -235,9 +371,11 @@ const CORE_META: Omit<ASet, 'items'>[] = [
 
 const CORE_IDS = new Set(CORE_META.map(m => m.id));
 
-// ── يبني مجموعة أساسية: يفضل بيانات JSON على البيانات الثابتة
+// ── يبني مجموعة أساسية: الصباح والمساء من إسلام بوك، والباقي يفضل JSON على الثابت
 function buildCoreSet(id: string): ASet {
   const meta = CORE_META.find(m => m.id === id)!;
+  if (id === 'morning') return { ...meta, items: MORNING_AZKAR };
+  if (id === 'evening') return { ...meta, items: EVENING_AZKAR };
   if (AZ?.sets?.[id]?.length) {
     return { ...meta, items: AZ.sets[id] as Dhikr[] };
   }
@@ -257,44 +395,54 @@ export const getSet = (id: string): ASet | undefined => {
 // ── جميع فئات حصن المسلم (بعد تشغيل fetch:azkar)
 export const ALL_ADHKAR: ASet[] = (() => {
   if (!AZ?.categories?.length) return ADHKAR;
-  return (AZ.categories as any[]).map((cat: any) => {
-    const id    = String(cat.id);
-    const title = String(cat.title || '');
-    // إذا كانت فئة أساسية نستخدمها كما هي
-    if (CORE_IDS.has(id)) return buildCoreSet(id);
-    return {
-      id,
-      title,
-      tag:   title,
-      desc:  'حصن المسلم — الأذكار المأثورة',
-      icon:  iconForTitle(title),
-      min:   Math.max(1, Math.round((cat.items as any[]).reduce((s: number, x: any) => s + (Number(x.count) || 1), 0) / 60)),
-      items: (cat.items as any[]) as Dhikr[],
-    } as ASet;
-  });
+  return (AZ.categories as any[])
+    .map((cat: any) => {
+      const id    = String(cat.id);
+      const title = String(cat.title || '');
+      // إذا كانت فئة أساسية نستخدمها كما هي
+      if (CORE_IDS.has(id)) return buildCoreSet(id);
+      return {
+        id,
+        title,
+        tag:   title,
+        desc:  'حصن المسلم — الأذكار المأثورة',
+        icon:  CATEGORY_ICONS[id] || iconForTitle(title, id),
+        min:   Math.max(1, Math.round((cat.items as any[]).reduce((s: number, x: any) => s + (Number(x.count) || 1), 0) / 60)),
+        items: (cat.items as any[]) as Dhikr[],
+      } as ASet;
+    });
+})();
+
+// ── كل الأذكار المتاحة: الأساسية الخمس + فئات حصن المسلم الظاهرة في قاعدة البيانات
+export const BUNDLED_ADHKAR: ASet[] = (() => {
+  const byId = new Map<string, ASet>();
+  for (const cat of [...ADHKAR, ...ALL_ADHKAR]) {
+    if (!byId.has(cat.id)) byId.set(cat.id, cat);
+  }
+  return [...byId.values()];
 })();
 
 // ── مصدر الأذكار للعرض (يُظهر "حصن المسلم" بعد الجلب وإلا يبقى فارغاً)
 export const ASOURCE: string = AZ?.source || '';
 
-export interface Dua { id: string; title: string; sub: string; icon: string; text: string; ref: string; note: string; cat: string }
+export interface Dua { id: string; title: string; sub: string; icon: string; text: string; cat: string }
 export const DUAS: Dua[] = [
-  { id: 'morning', title: 'دعاء الصباح', sub: 'بداية موفقة', icon: 'sunny-outline', cat: 'm', ref: 'رواه الترمذي', note: 'يُقال مرة بعد صلاة الفجر، تفويضٌ لليوم كله إلى الله.', text: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ' },
-  { id: 'sleep', title: 'دعاء قبل النوم', sub: 'راحة البال', icon: 'moon-outline', cat: 'm', ref: 'رواه البخاري', note: 'يُقال عند وضع الجنب على الفراش.', text: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا' },
-  { id: 'travel', title: 'دعاء السفر', sub: 'حفظ ورعاية', icon: 'airplane-outline', cat: 'm', ref: 'رواه مسلم', note: 'يُقال عند ركوب الدابة أو السيارة أو الطائرة وبدء السفر.', text: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ، اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ وَالْخَلِيفَةُ فِي الْأَهْلِ' },
-  { id: 'rizq', title: 'دعاء الرزق', sub: 'تيسير وبركة', icon: 'gift-outline', cat: 'm', ref: 'الترمذي وابن ماجه', note: 'يُقال بعد الفجر وعند طلب الرزق مع الأخذ بالأسباب.', text: 'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا' },
-  { id: 'healing', title: 'دعاء الشفاء', sub: 'صحة وعافية', icon: 'medkit-outline', cat: 'm', ref: 'رواه البخاري', note: 'يُقال عند زيارة المريض أو الرقية مع التداوي المشروع.', text: 'اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَاسَ، اشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا' },
-  { id: 'karb', title: 'دعاء الكرب', sub: 'فرج بعد همّ', icon: 'thunderstorm-outline', cat: 'm', ref: 'متفق عليه', note: 'كان النبي ﷺ يدعو به عند الكرب الشديد.', text: 'لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ' },
-  { id: 'istikhara', title: 'دعاء الاستخارة', sub: 'توفيق في الاختيار', icon: 'compass-outline', cat: 'm', ref: 'رواه البخاري', note: 'بعد ركعتين من غير الفريضة عند التردد في أمر.', text: 'اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ' },
-  { id: 'home', title: 'دعاء دخول المنزل', sub: 'بركة وحفظ', icon: 'enter-outline', cat: 'm', ref: 'رواه أبو داود', note: 'يُقال عند الدخول مع التسمية والسلام على أهله.', text: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا' },
-  { id: 'exit', title: 'دعاء الخروج من المنزل', sub: 'كفاية وحماية', icon: 'exit-outline', cat: 'm', ref: 'أبو داود والترمذي', note: 'يقال له عندئذ: هُديت وكُفيت ووُقيت.', text: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ' },
-  { id: 'rain', title: 'دعاء المطر', sub: 'رحمة وغوث', icon: 'rainy-outline', cat: 'm', ref: 'رواه البخاري', note: 'يُقال عند نزول المطر.', text: 'اللَّهُمَّ صَيِّبًا نَافِعًا' },
-  { id: 'q1', title: 'خير الدنيا والآخرة', sub: 'دعاء جامع', icon: 'book-outline', cat: 'q', ref: 'البقرة: ٢٠١', note: 'أكثر ما كان النبي ﷺ يدعو به.', text: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ' },
-  { id: 'q2', title: 'طلب العلم', sub: 'زيادة ونفع', icon: 'book-outline', cat: 'q', ref: 'طه: ١١٤', note: 'أمر الله نبيه ﷺ أن يسأله الزيادة من العلم.', text: 'رَبِّ زِدْنِي عِلْمًا' },
-  { id: 'q3', title: 'ثبات القلب', sub: 'هداية ورحمة', icon: 'book-outline', cat: 'q', ref: 'آل عمران: ٨', note: 'دعاء الراسخين في العلم بسؤال الثبات.', text: 'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً ۚ إِنَّكَ أَنْتَ الْوَهَّابُ' },
-  { id: 'q4', title: 'شرح الصدر', sub: 'تيسير الأمر', icon: 'book-outline', cat: 'q', ref: 'طه: ٢٥–٢٨', note: 'دعاء موسى عليه السلام قبل مواجهة فرعون.', text: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي' },
-  { id: 'q5', title: 'قرة العين', sub: 'صلاح الأسرة', icon: 'book-outline', cat: 'q', ref: 'الفرقان: ٧٤', note: 'من صفات عباد الرحمن سؤال صلاح الذرية.', text: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا' },
-  { id: 'q6', title: 'إقامة الصلاة', sub: 'ذرية صالحة', icon: 'book-outline', cat: 'q', ref: 'إبراهيم: ٤٠', note: 'دعاء إبراهيم عليه السلام لنفسه ولذريته.', text: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ' },
+  { id: 'morning', title: 'دعاء الصباح', sub: 'بداية موفقة', icon: 'sunny-outline', cat: 'm', text: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ' },
+  { id: 'sleep', title: 'دعاء قبل النوم', sub: 'راحة البال', icon: 'moon-outline', cat: 'm', text: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا' },
+  { id: 'travel', title: 'دعاء السفر', sub: 'حفظ ورعاية', icon: 'airplane-outline', cat: 'm', text: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ، اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ وَالْخَلِيفَةُ فِي الْأَهْلِ' },
+  { id: 'rizq', title: 'دعاء الرزق', sub: 'تيسير وبركة', icon: 'gift-outline', cat: 'm', text: 'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا' },
+  { id: 'healing', title: 'دعاء الشفاء', sub: 'صحة وعافية', icon: 'medkit-outline', cat: 'm', text: 'اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَاسَ، اشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا' },
+  { id: 'karb', title: 'دعاء الكرب', sub: 'فرج بعد همّ', icon: 'thunderstorm-outline', cat: 'm', text: 'لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ' },
+  { id: 'istikhara', title: 'دعاء الاستخارة', sub: 'توفيق في الاختيار', icon: 'compass-outline', cat: 'm', text: 'اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ' },
+  { id: 'home', title: 'دعاء دخول المنزل', sub: 'بركة وحفظ', icon: 'enter-outline', cat: 'm', text: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا' },
+  { id: 'exit', title: 'دعاء الخروج من المنزل', sub: 'كفاية وحماية', icon: 'exit-outline', cat: 'm', text: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ' },
+  { id: 'rain', title: 'دعاء المطر', sub: 'رحمة وغوث', icon: 'rainy-outline', cat: 'm', text: 'اللَّهُمَّ صَيِّبًا نَافِعًا' },
+  { id: 'q1', title: 'خير الدنيا والآخرة', sub: 'دعاء جامع', icon: 'sparkles-outline', cat: 'q', text: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ' },
+  { id: 'q2', title: 'طلب العلم', sub: 'زيادة ونفع', icon: 'school-outline', cat: 'q', text: 'رَبِّ زِدْنِي عِلْمًا' },
+  { id: 'q3', title: 'ثبات القلب', sub: 'هداية ورحمة', icon: 'heart-outline', cat: 'q', text: 'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً ۚ إِنَّكَ أَنْتَ الْوَهَّابُ' },
+  { id: 'q4', title: 'شرح الصدر', sub: 'تيسير الأمر', icon: 'sunny-outline', cat: 'q', text: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي' },
+  { id: 'q5', title: 'قرة العين', sub: 'صلاح الأسرة', icon: 'people-outline', cat: 'q', text: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا' },
+  { id: 'q6', title: 'إقامة الصلاة', sub: 'ذرية صالحة', icon: 'hand-right-outline', cat: 'q', text: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ' },
 ];
 export const getDua = (id: string) => DUAS.find((d) => d.id === id);
 

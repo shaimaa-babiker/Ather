@@ -1,37 +1,41 @@
 import React, { useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { FONTS, palette } from '../../src/theme';
 import { useData, useSettings, useTheme, useToast } from '../../src/store';
 import { ar, shareText, streak } from '../../src/util';
-import { Ornament, PatternBG } from '../../src/art';
+import { DuaIcon, Ornament, PatternBG } from '../../src/art';
 import { Btn, Reveal, Screen, Sheet } from '../../src/ui';
 
 const FAQ = [
-  { q: 'ما مصادر النصوص والتلاوة؟', a: 'نص القرآن بالرسم العثماني (رواية حفص عن عاصم) من مجمع الملك فهد لطباعة المصحف الشريف — منصة مطوري برمجيات القرآن الكريم، الإصدار 13.0، المنشور رسمياً للمطورين. الرسم على مصحف المدينة النبوية. التلاوة بصوت الشيخ مشاري العفاسي من Islamic Network. الأذكار من الموقع الرسمي لكتاب «حصن المسلم».' },
-  { q: 'هل يعمل دون اتصال؟', a: 'نعم: نص القرآن كامل والأذكار والأدعية والأسماء محفوظة داخل التطبيق. التلاوة فقط تحتاج إنترنت.' },
-  { q: 'كيف تعمل القبلة والمواقيت؟', a: 'بعد السماح بالوصول إلى الموقع، تُحسب القبلة ومواقيت الصلاة من إحداثيات جهازك مباشرة، مع بوصلة الجهاز. يمكنك أيضاً اختيار مدينة يدوياً من الإعدادات إن رفضت الإذن. المواقيت محسوبة فلكياً بست طرق وقد تختلف دقائق عن تقويم بلدك.' },
+  {
+    q: 'ما مصادر النصوص والتلاوة والبيانات؟',
+    a: '• القرآن الكريم: النص بالرسم العثماني (رواية حفص عن عاصم) من مجمع الملك فهد لطباعة المصحف الشريف — منصة مطوري برمجيات القرآن الكريم (الإصدار 13.0)، وصفحات المصحف والتفسير من Quran.ws.\n• التلاوات الصوتية: عبر Islamic Network و EveryAyah.\n• الأذكار: من كتاب «حصن المسلم من أذكار الكتاب والسنة» للشيخ سعيد بن علي بن وهف القحطاني (hisnmuslim.com).\n• الأدعية وأسماء الله الحسنى: أدعية قرآنية ونبوية ومأثورة موثّقة.',
+  },
+  { q: 'هل يعمل دون اتصال؟', a: 'نعم: التطبيق يعمل أوفلاين بالكامل ١٠٠٪ دون الحاجة لإنترنت عبر قاعدة بيانات SQLite محلية (Expo SQLite) تضم نص القرآن الكريم كاملاً برسم المصحف الشريف (١١٤ سورة و٦٢٣٦ آية)، وأذكار حصن المسلم، والأدعية وأسماء الله الحسنى، مع حفظ المفضلة والتقدم محلياً على جهازك. التلاوة الصوتية فقط تتطلب إنترنت عند الاستماع.' },
+  { q: 'كيف تعمل القبلة والمواقيت؟', a: 'بعد السماح بالوصول إلى الموقع، تُحسب القبلة ومواقيت الصلاة من إحداثيات جهازك مباشرة، مع بوصلة الجهاز. في حال عدم منح إذن الموقع، تُعرض مواقيت الصلاة افتراضياً حسب توقيت مكة المكرمة. المواقيت محسوبة فلكياً بست طرق وقد تختلف دقائق عن تقويم بلدك.' },
   { q: 'أين تُحفظ بياناتي؟', a: 'كل شيء محفوظ محلياً على جهازك: لا حسابات ولا خوادم ولا تتبع.' },
 ];
 
 export default function More() {
   const { settings, setSettings } = useSettings();
   const dp = useMemo(() => palette('dark', settings.accent), [settings.accent]);
-  const { data, upd } = useData(); const { show } = useToast(); const { p } = useTheme();
+  const { data } = useData(); const { show } = useToast(); const { p } = useTheme();
   const router = useRouter();
-  const [nameOpen, setNameOpen] = useState(false); const [about, setAbout] = useState(false);
-  const [nm, setNm] = useState(data.name); const [faq, setFaq] = useState(-1);
+  const [about, setAbout] = useState(false);
+  const [faq, setFaq] = useState(-1);
   const st = streak(data.daily);
   const favs = data.favS.length + data.favN.length + data.favA.length + data.favD.length;
   const items = [
     { i: 'home-outline', l: 'الصفحة الرئيسية', g: () => router.navigate('/') },
+    { i: 'time-outline', l: 'مواقيت الصلاة', g: () => router.push('/prayer') },
+    { i: 'compass-outline', l: 'اتجاه القبلة', g: () => router.push('/qibla') },
     { i: 'book-outline', l: 'القرآن الكريم', g: () => router.navigate('/quran') },
     { i: 'sparkles', l: 'أسماء الله الحسنى', g: () => router.push('/names') },
     { i: 'leaf-outline', l: 'الأذكار', g: () => router.navigate('/adhkar') },
-    { i: 'hand-left-outline', l: 'الأدعية', g: () => router.navigate('/duas') },
-    { i: 'compass-outline', l: 'القبلة ومواقيت الصلاة', g: () => router.push('/qibla') },
+    { i: 'flame-outline', custom: <DuaIcon size={24} color="#FFFFFF" />, l: 'الأدعية', g: () => router.navigate('/duas') },
     { i: 'bookmark-outline', l: 'المفضلة', g: () => router.push('/favorites') },
     { i: 'settings-outline', l: 'الإعدادات', g: () => router.push('/settings') },
     { i: 'help-circle-outline', l: 'المساعدة والدعم', g: () => setAbout(true) },
@@ -41,13 +45,10 @@ export default function More() {
       <Reveal>
         <LinearGradient colors={[dp.n1, dp.n0]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ borderRadius: 22, borderWidth: 1, borderColor: dp.dLine, padding: 18, alignItems: 'center', marginTop: 6 }}>
-          <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: dp.n2, borderWidth: 1.5, borderColor: '#C0C0C0', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="person" size={34} color="#FFFFFF" /></View>
-          <Pressable onPress={() => { setNm(data.name); setNameOpen(true); }} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <Text style={{ fontFamily: FONTS.display, fontSize: 24, color: dp.onDark }}>{data.name}</Text>
-            <Ionicons name="create-outline" size={16} color="#C0C0C0" />
-          </Pressable>
-          <Text style={{ fontFamily: FONTS.displayReg, fontSize: 15, color: '#C0C0C0', marginTop: 2 }}>اللهم بارك لنا في وقتنا</Text>
+          <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: dp.n2, borderWidth: 1.5, borderColor: '#C0C0C0', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: 6 }}>
+            <Image source={require('../../assets/adaptive-icon.png')} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+          </View>
+          <Text style={{ fontFamily: FONTS.displayReg, fontSize: 15, color: '#C0C0C0', marginTop: 10 }}>اللهم بارك لنا في وقتنا</Text>
           <Ornament width={190} color="#C0C0C0" />
           <View style={{ flexDirection: 'row-reverse', gap: 10 }}>
             {[{ v: ar(st), l: 'يوم مواظبة' }, { v: ar(favs), l: 'محفوظة' }, { v: ar(data.total.wards), l: 'ورد مكتمل' }].map((s, i) => (
@@ -63,20 +64,14 @@ export default function More() {
           <Reveal key={it.l} delay={70 + i * 40}>
             <Pressable onPress={it.g} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingVertical: 13, borderBottomWidth: i === items.length - 1 ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={it.i as any} size={17} color="#FFFFFF" /></View>
+                {(it as any).custom ? (it as any).custom : <Ionicons name={it.i as any} size={17} color="#FFFFFF" />}</View>
               <Text style={{ flex: 1, fontFamily: FONTS.uiBold, fontSize: 14.5, color: dp.onDark, textAlign: 'right' }}>{it.l}</Text>
               <Ionicons name="chevron-back" size={15} color={dp.onDarkF} />
             </Pressable>
           </Reveal>))}
       </View>
       <Text style={{ fontFamily: FONTS.displayReg, fontSize: 17, color: '#FFFFFF', textAlign: 'center', marginTop: 20 }}>«وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ»</Text>
-      <Text style={{ fontFamily: FONTS.ui, fontSize: 10, color: dp.onDarkF, textAlign: 'center', marginTop: 4 }}>القرآن والأذكار · الإصدار ١.٠.٠</Text>
-
-      <Sheet visible={nameOpen} onClose={() => setNameOpen(false)} title="اسمك في التطبيق">
-        <TextInput value={nm} onChangeText={setNm} maxLength={30} placeholder="اكتب اسمك…" placeholderTextColor={p.inkF}
-          style={{ backgroundColor: p.bgSoft, borderWidth: 1, borderColor: p.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: FONTS.uiMed, fontSize: 15, color: p.ink, textAlign: 'right', marginBottom: 14 }} />
-        <Btn label="حفظ الاسم" icon="checkmark" onPress={() => { upd((d: any) => Object.assign({}, d, { name: nm.trim() || 'مستخدم التطبيق' })); setNameOpen(false); show('حُفظ الاسم ✓'); }} />
-      </Sheet>
+      <Text style={{ fontFamily: FONTS.ui, fontSize: 10, color: dp.onDarkF, textAlign: 'center', marginTop: 4 }}>أثر · الإصدار ١.٠.٠</Text>
 
       <Sheet visible={about} onClose={() => setAbout(false)} title="المساعدة والدعم">
         <ScrollView style={{ maxHeight: 420 }}>
@@ -89,10 +84,11 @@ export default function More() {
               {faq === i ? <Text style={{ fontFamily: FONTS.ui, fontSize: 12.5, color: p.inkS, textAlign: 'right', lineHeight: 22, paddingBottom: 12 }}>{f.a}</Text> : null}
             </View>))}
           <View style={{ gap: 8, marginTop: 14 }}>
-            <Btn small icon="book-outline" label="مجمع الملك فهد — مصدر النص" onPress={() => Linking.openURL('https://qurancomplex.gov.sa')} />
+            <Btn small icon="book-outline" label="مجمع الملك فهد — مصدر نص القرآن" onPress={() => Linking.openURL('https://qurancomplex.gov.sa')} />
+            <Btn small icon="leaf-outline" label="حصن المسلم — مصدر الأذكار" onPress={() => Linking.openURL('https://www.hisnmuslim.com')} />
             <Btn small icon="musical-notes-outline" label="Islamic Network — التلاوات" onPress={() => Linking.openURL('https://islamic.network')} />
-            <Btn small icon="mail-outline" label="راسلنا" onPress={() => Linking.openURL('mailto:salam@quranadhkar.app?subject=القرآن والأذكار')} />
-            <Btn small icon="share-outline" label="شارك التطبيق" onPress={async () => { const r = await shareText('تطبيق «القرآن والأذكار» — مصحف مرتّل، أذكار بعدّاد تفاعلي، وقبلة ومواقيت الصلاة 🌙'); if (r === 'copied') show('نُسخ نص المشاركة'); }} />
+            <Btn small icon="mail-outline" label="راسلنا" onPress={() => Linking.openURL('mailto:shaimaa@smoedesign.com?subject=تطبيق أثر')} />
+            <Btn small icon="share-outline" label="شارك التطبيق" onPress={async () => { const r = await shareText('تطبيق «أثر» — مصحف مرتّل، أذكار بعدّاد تفاعلي، وقبلة ومواقيت الصلاة 🌙'); if (r === 'copied') show('نُسخ نص المشاركة'); }} />
           </View>
         </ScrollView>
       </Sheet>

@@ -1,6 +1,6 @@
 import React, { useId, useState, type ReactNode } from 'react';
 import { Image, View, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Mask, Path, Pattern, RadialGradient, Rect, Stop, Text as ST } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Mask, Path, Pattern, RadialGradient, Rect, Stop, Text as ST } from 'react-native-svg';
 import { FONTS, shadow } from './theme';
 import { useTheme } from './store';
 import { ar, gid } from './util';
@@ -86,6 +86,53 @@ export function Ornament({ width = 190, color }: any) {
   );
 }
 
+/* ── Mushaf surah cartouche: the gilded band that holds a surah name ──
+   Drawn to the width it is given, so it stretches like the printed frame. */
+const cartouchePath = (w: number, h: number, p: number) => {
+  const k = 18 + p;
+  const t = h * 0.08 + p;
+  const b = h - t;
+  return (
+    'M ' + k + ' ' + h / 2 +
+    ' C ' + k + ' ' + h * 0.24 + ' ' + k * 1.9 + ' ' + t + ' ' + k * 3 + ' ' + t +
+    ' H ' + (w - k * 3) +
+    ' C ' + (w - k * 1.9) + ' ' + t + ' ' + (w - k) + ' ' + h * 0.24 + ' ' + (w - k) + ' ' + h / 2 +
+    ' C ' + (w - k) + ' ' + h * 0.76 + ' ' + (w - k * 1.9) + ' ' + b + ' ' + (w - k * 3) + ' ' + b +
+    ' H ' + k * 3 +
+    ' C ' + k * 1.9 + ' ' + b + ' ' + k + ' ' + h * 0.76 + ' ' + k + ' ' + h / 2 + ' Z'
+  );
+};
+
+export function SurahCartouche({ height = 54, color = '#C9A96E', fill = 'transparent', children, style }: any) {
+  const [w, setW] = useState(0);
+  const h = height;
+  return (
+    <View
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      style={[{ width: '100%', height: h, alignItems: 'center', justifyContent: 'center' }, style]}>
+      {w > 60 ? (
+        <Svg width={w} height={h} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none">
+          <Path d={cartouchePath(w, h, 0)} stroke={color} strokeWidth={1.3} fill={fill} />
+          <Path d={cartouchePath(w, h, 4)} stroke={color} strokeWidth={0.6} fill="none" opacity={0.55} />
+          {/* end florets */}
+          <G transform={'translate(' + (18 + 4) + ',' + h / 2 + ')'}>
+            <Path d="M0 -6 L6 0 L0 6 L-6 0 Z" stroke={color} strokeWidth={0.9} fill="none" />
+            <Circle cx={0} cy={0} r={1.6} fill={color} />
+          </G>
+          <G transform={'translate(' + (w - 22) + ',' + h / 2 + ')'}>
+            <Path d="M0 -6 L6 0 L0 6 L-6 0 Z" stroke={color} strokeWidth={0.9} fill="none" />
+            <Circle cx={0} cy={0} r={1.6} fill={color} />
+          </G>
+          {/* hairline separators beside the title */}
+          <Path d={'M ' + (38) + ' ' + h / 2 + ' v -7 M ' + (38) + ' ' + h / 2 + ' v 7'} stroke={color} strokeWidth={0.7} opacity={0.7} />
+          <Path d={'M ' + (w - 38) + ' ' + h / 2 + ' v -7 M ' + (w - 38) + ' ' + h / 2 + ' v 7'} stroke={color} strokeWidth={0.7} opacity={0.7} />
+        </Svg>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
 export function Mihrab({ size = 110 }: any) {
   const { p } = useTheme(); const id = cid(useId());
   return (
@@ -132,16 +179,25 @@ export function BeadsIcon({ size = 22, color }: any) {
     </Svg>
   );
 }
-export function HandsIcon({ size = 22, color }: any) {
-  const h = 'M11 21 C7 19 4.5 15.5 4.5 11.5 L4.5 7 C4.5 5.8 6.3 5.8 6.3 7 L6.3 10 L6.9 5.6 C7 4.4 8.8 4.5 8.8 5.7 L8.8 9.6 L9.4 5 C9.5 3.9 11.2 4 11.2 5.2 L11.2 12';
+const DUA_IMG = require('../assets/images/dua-icon.png');
+
+export function DuaIcon({ size = 28, color, style }: { size?: number; color?: string; style?: any }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={h} stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-      <G transform="translate(24,0) scale(-1,1)"><Path d={h} stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" /></G>
-      <Path d="M12 1.2 L12 3 M8.6 2 L9.4 3.4 M15.4 2 L14.6 3.4" stroke={color} strokeWidth={1.2} strokeLinecap="round" />
-    </Svg>
+    <Image
+      source={DUA_IMG}
+      style={[
+        {
+          width: size,
+          height: size,
+          tintColor: color,
+        },
+        style,
+      ]}
+      resizeMode="contain"
+    />
   );
 }
+export const HandsIcon = DuaIcon;
 export function Kaaba({ size = 22 }: any) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

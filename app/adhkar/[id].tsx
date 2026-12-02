@@ -20,9 +20,10 @@ import { FONTS } from '../../src/theme';
 import { useData, useTheme, useToast } from '../../src/store';
 import { ar, dkey, shareText } from '../../src/util';
 import { getSet } from '../../src/data';
-import { Empty, Header, Reveal, Screen } from '../../src/ui';
+import { Empty, Header } from '../../src/ui';
 import { BeadsIcon, Ornament, PatternBG } from '../../src/art';
 import { MOSQUE_IMAGES } from '../../assets/images';
+import { ShareImageModal } from '../../src/ShareImageModal';
 
 /* ─── Serene Design Tokens (Matching Home Screen) ────────────── */
 const NAVY = '#0A1C38';
@@ -32,7 +33,13 @@ const CARD = '#FFFFFF';
 const BORDER = '#E8E2D8';
 const MUTED = '#78716C';
 
-const AC = Animated.createAnimatedComponent(Circle) as any;
+// React Native Web injects collapsable into animated SVG props.
+const ProgressCircle = React.forwardRef<any, any>((props, ref) => {
+  const circleProps = { ...props };
+  delete circleProps.collapsable;
+  return <Circle ref={ref} {...circleProps} />;
+});
+const AC = Animated.createAnimatedComponent(ProgressCircle) as any;
 
 const hap = (win: boolean) => {
   if (Platform.OS === 'web') return;
@@ -57,6 +64,7 @@ export default function Counter() {
   );
   const [counts, setCounts] = useState<any>({});
   const [fin, setFin] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const start = useRef(Date.now());
   const timer = useRef<any>(null);
   const ir = useRef(idx);
@@ -311,7 +319,7 @@ export default function Counter() {
             <Pressable
               onPress={async () => {
                 const r = await shareText(
-                  'أتممت ' + set.title + ' (' + ar(total) + ' ذكراً) بحمد الله 🌙\nعبر تطبيق القرآن والأذكار',
+                  'أتممت ' + set.title + ' (' + ar(total) + ' ذكراً) بحمد الله 🌙\nعبر تطبيق أثر',
                 );
                 if (r === 'copied') show('نُسخ الإنجاز للمشاركة');
               }}
@@ -619,48 +627,6 @@ export default function Counter() {
               <Ornament width={150} color={GOLD} />
             </View>
 
-            {/* Reference */}
-            {item.ref ? (
-              <View
-                style={{
-                  flexDirection: 'row-reverse',
-                  alignItems: 'flex-start',
-                  gap: 8,
-                  width: '100%',
-                  marginTop: 12,
-                  paddingHorizontal: 12,
-                  paddingVertical: 9,
-                  borderRadius: 12,
-                  backgroundColor: '#FAF8F5',
-                  borderWidth: 1,
-                  borderColor: BORDER,
-                }}>
-                <Ionicons name="book-outline" size={14} color={GOLD} style={{ marginTop: 2 }} />
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontFamily: FONTS.uiBold,
-                      fontSize: 10.5,
-                      color: GOLD,
-                      textAlign: 'right',
-                      marginBottom: 2,
-                    }}>
-                    المصدر
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: FONTS.ui,
-                      fontSize: 11,
-                      lineHeight: 18,
-                      color: MUTED,
-                      textAlign: 'right',
-                    }}>
-                    {item.ref}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-
             {/* Virtue Note */}
             {item.virtue ? (
               <View
@@ -862,7 +828,6 @@ export default function Counter() {
 
         {/* Lower Row: Mark Done (إتمام الذكر) | Share (مشاركة) */}
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}>
-          {/* Quick Complete / Mark Done */}
           <Pressable
             onPress={() => {
               setCounts((s: any) => Object.assign({}, s, { [idx]: item.count }));
@@ -879,23 +844,22 @@ export default function Counter() {
               flexDirection: 'row-reverse',
               alignItems: 'center',
               justifyContent: 'center',
+              paddingHorizontal: 10,
               gap: 6,
             })}>
             <Ionicons name="checkmark-circle-outline" size={17} color={done ? GOLD : '#FFFFFF'} />
-            <Text style={{ fontFamily: FONTS.uiMed, fontSize: 13, color: done ? '#8A6020' : '#FFFFFF' }}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={{ fontFamily: FONTS.uiMed, fontSize: 13, color: done ? '#8A6020' : '#FFFFFF', includeFontPadding: false }}>
               {done ? 'أُتمّ الذكر ✓' : 'إتمام الذكر'}
             </Text>
           </Pressable>
 
           {/* Share */}
           <Pressable
-            onPress={async () => {
-              const r = await shareText(
-                `${set.title}\n\n${item.text}\n(${item.count === 1 ? 'مرة واحدة' : `${ar(item.count)} مرات`})`
-                  + (item.ref ? `\n\nالمصدر: ${item.ref}` : ''),
-              );
-              if (r === 'copied') show('نُسخ الذكر للمشاركة');
-            }}
+            onPress={() => setShareOpen(true)}
             hitSlop={6}
             style={({ pressed }) => ({
               flex: 1,
@@ -916,6 +880,17 @@ export default function Counter() {
           </Pressable>
         </View>
       </View>
+
+      <ShareImageModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="zikr"
+        title={set.title}
+        text={item.text}
+        reference={item.count > 1 ? `التكرار: ${ar(item.count)} مرات` : undefined}
+        initialDark={false}
+        onToast={(m, t) => show(m, t)}
+      />
     </View>
   );
 }

@@ -1,0 +1,53 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+    classpath('com.facebook.react:react-native-gradle-plugin')
+    def kotlinVersion = findProperty('android.kotlinVersion')
+    classpath(kotlinVersion ? "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion" : 'org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}
+
+allprojects {
+  repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://www.jitpack.io' }
+  }
+}
+
+// pnpm nests native modules very deep. CMake's default .cxx folder then sits
+// inside that path, and on Windows the compiler ABI check exceeds
+// CMAKE_OBJECT_PATH_MAX (250). Ninja responds by re-running CMake forever
+// ("manifest 'build.ninja' still dirty after 100 tries").
+// Register before expo-root-project / react rootproject. Those plugins evaluate
+// :app during configuration (especially with --configure-on-demand), and Gradle
+// rejects afterEvaluate once a project is already evaluated. Registering first
+// also runs this before the Android plugin's own afterEvaluate, so the short
+// staging directory is visible when native tasks are created.
+subprojects { subproject ->
+  def configureCmakeStaging = {
+    def androidExt = subproject.extensions.findByName("android")
+    if (androidExt == null) {
+      return
+    }
+    def cmake = androidExt.externalNativeBuild?.cmake
+    if (cmake?.path == null) {
+      return
+    }
+    cmake.buildStagingDirectory = new File(rootProject.projectDir, ".cxx-sub/${subproject.name}")
+  }
+  if (subproject.state.executed) {
+    configureCmakeStaging()
+  } else {
+    subproject.afterEvaluate configureCmakeStaging
+  }
+}
+
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"
