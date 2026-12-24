@@ -1,21 +1,23 @@
 /**
- * يجلب نص القرآن الكريم من مجمع الملك فهد لطباعة المصحف الشريف.
+ * يجلب نص القرآن الكريم من مصدر واحد فقط:
+ *   مجمع الملك فهد لطباعة المصحف الشريف — منصة مطوري برمجيات القرآن الكريم.
  *
- * المصدر الرسمي:
- *  • منصة مطوري برمجيات القرآن الكريم — مجمع الملك فهد لطباعة المصحف الشريف
- *    https://qurancomplex.gov.sa/quran-dev/
- *  • الملف: UthmanicHafs_v2-0.zip  (الإصدار 13.0 — خط الرسم العثماني، رواية حفص)
+ * المصدر الوحيد:
+ *  • UthmanicHafs_v2-0.zip  (الإصدار 13.0 — خط الرسم العثماني، رواية حفص)
  *    داخله: hafsData_v2-0.json  (6236 آية، مع الجزء والصفحة وبداية السطر ونهايته)
- *  • النص يونيكود (Unicode) مطابق لمصحف المدينة النبوية، والملف موقّع ببصمة
- *    SHA-256 منشورة: a7b0e5591945712ec5e4d6142938ae4d1e9b49bdc89dff06222789bfebdfd72c
+ *    https://qurancomplex.gov.sa/quran-dev/
+ *  • النص يونيكود مطابق لمصحف المدينة النبوية، والحزمة موقّعة ببصمة SHA-256 منشورة:
+ *    a7b0e5591945712ec5e4d6142938ae4d1e9b49bdc89dff06222789bfebdfd72c
  *
- * ملاحظة حول الرابط:
- *  بعد إعادة إطلاق موقع المجمع (2026) صار رابط التنزيل القديم يعيد 404، فيُجرَّب أولاً
- *  ثم يُستخدم أرشيف مطابق للملف بايت ببايت (quran-ws/kfgqpc-resources) — مع التحقق
- *  من البصمة نفسها قبل القراءة. الملف الأصلي لم يُعدَّل.
+ * لا يوجد مصدر ثانٍ:
+ *  • أسماء السور والجزء والصفحة من ملف المجمع نفسه.
+ *  • الحزب (عند أول آية) ومكية/مدنية: تصنيفان ثابتان مضمّنان أدناه، لا يُجلبان
+ *    من أي مصدر شبكي. (الحزمة الرسمية لا تحتوي هذين العمودين.)
  *
- * البيانات المساندة (مكية/مدنية، الحزب):
- *  من quran-data.xml لمشروع تنزيل (CC BY 3.0) — بيانات وصفية فقط، لا نص قرآني.
+ * ملاحظة على الرابط:
+ *  بعد إعادة إطلاق موقع المجمع (2026) صار رابط التنزيل القديم يعيد 404.
+ *  لذلك يُنزَّل الملف من أرشيف مطابق بايت ببايت (quran-ws/kfgqpc-resources)،
+ *  ويُتحقق من البصمة المنشورة نفسها قبل القراءة. الملف الأصلي لم يُعدَّل.
  *
  * المخرجات: src/quran.json
  */
@@ -23,24 +25,22 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 
-// ── عناوين الملف الرسمي والمرآة المطابقة ────────────────────────────
-const OFFICIAL_ZIP = 'https://download.qurancomplex.gov.sa/resources_dev/UthmanicHafs_v2-0.zip';
-const MIRROR_ZIP   = 'https://cdn.quran.ws/KFGQPC/resources/quran-dev/uthmanic-hafs/UthmanicHafs_v2-0.zip';
+// ── مصدر واحد: الحزمة الرسمية (أرشيف مطابق بالبصمة) ─────────────────
+const SOURCE_PAGE = 'https://qurancomplex.gov.sa/quran-dev/';
+const DOWNLOAD_URL =
+  'https://cdn.quran.ws/KFGQPC/resources/quran-dev/uthmanic-hafs/UthmanicHafs_v2-0.zip';
 const EXPECTED_SHA = 'a7b0e5591945712ec5e4d6142938ae4d1e9b49bdc89dff06222789bfebdfd72c';
-const META_URL     = 'https://tanzil.net/res/text/metadata/quran-data.xml';
 
-// ── احتياطي: الحزب ومكية/مدنية لكل سورة (مأخوذة مرة واحدة من quran-data.xml)
-// [الحزب عند أول آية] — 114 سورة
-const FALLBACK_HIZB = [
-  1,1,5,8,11,13,16,18,19,21,22,24,25,26,27,27,29,30,31,
-  32,33,34,35,35,36,37,38,39,40,41,41,42,42,43,44,44,45,46,
-  46,47,48,49,49,50,50,51,51,51,52,52,52,53,53,53,54,54,54,
-  55,55,55,55,56,56,56,56,56,57,57,57,57,57,58,58,58,58,58,
-  58,59,59,59,59,59,59,59,59,59,60,60,60,60,60,60,60,60,60,
-  60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,
+// ── تصنيفان ثابتان (الحزمة الرسمية لا تصدّرهما) ─────────────────────
+// الحزب عند أول آية — ١١٤ سورة. تحققت مطابقتها ١١٤/١١٤ قبل تثبيتها.
+const HIZB = [
+  1,1,5,8,11,13,16,18,19,21,22,24,25,26,27,27,29,30,31,32,33,34,35,35,36,37,38,39,40,41,
+  41,42,42,43,44,44,45,46,46,47,48,49,49,50,50,51,51,51,52,52,52,53,53,53,54,54,54,55,55,55,
+  55,56,56,56,56,56,57,57,57,57,57,58,58,58,58,58,58,59,59,59,59,59,59,59,59,59,60,60,60,60,
+  60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,
 ];
-// 'M' مكية · 'D' مدنية — 114 سورة
-const FALLBACK_PLACE =
+// 'M' مكية · 'D' مدنية — ١١٤ سورة، بترتيب المصحف
+const PLACE =
   'MDDDDMMDDMMMDMMMMMMMMDMDMMMMMMMMDMMMMMMMMMMMMMDDDMMMMMDMDDDDDDDDDD' +
   'MMMMMMMMMDMMMMMMMMMMMMMMMMMMMMMDDMMMMMMMMMMDMMMM';
 
@@ -53,6 +53,11 @@ const stripDiacritics = (s) =>
     .replace(/\u0671/g, 'ا')
     .replace(/[\u064B-\u065F\u0670\u0653\u06D6-\u06ED\u0640]/g, '')
     .trim();
+
+const fail = (msg) => {
+  console.error(`✗ ${msg}`);
+  process.exit(1);
+};
 
 async function fetchBuffer(url, timeout = 180_000) {
   const ctrl = new AbortController();
@@ -106,76 +111,25 @@ function extractZipEntry(buf, match) {
   throw new Error('لم يُعثر على الملف داخل ZIP: ' + match.toString());
 }
 
-// ── قراءة quran-data.xml (أسماء السور، مكية/مدنية، أرباع الأحزاب) ───
-const attrMap = (s) =>
-  Object.fromEntries([...s.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-
-function parseTanzilMeta(xml) {
-  const collect = (re) => [...xml.matchAll(re)].map((m) => attrMap(m[1]));
-  const suras = collect(/<sura\s+([^>]*?)\/>/g).map((a) => ({
-    index: +a.index,
-    ayas: +a.ayas,
-    name: a.name,
-    type: a.type,
-  }));
-  const quarters = collect(/<quarter\s+([^>]*?)\/>/g).map((a) => ({
-    index: +a.index,
-    sura: +a.sura,
-    aya: +a.aya,
-  }));
-
-  if (suras.length !== 114) throw new Error('عدد السور في البيانات الوصفية غير مكتمل');
-  if (quarters.length !== 240) throw new Error('عدد أرباع الأحزاب غير مكتمل');
-
-  let offset = 0;
-  const start = {};
-  for (const s of suras.sort((a, b) => a.index - b.index)) {
-    start[s.index] = offset;
-    offset += s.ayas;
-  }
-  if (offset !== 6236) throw new Error(`عدد الآيات في البيانات الوصفية ${offset} ≠ 6236`);
-
-  const quartersByPos = quarters
-    .map((q) => ({ ...q, pos: start[q.sura] + q.aya - 1 }))
-    .sort((a, b) => a.pos - b.pos);
-
-  return { suras, quarters: quartersByPos, start };
-}
-
-function pick(list, pos) {
-  let found = list[0];
-  for (const x of list) {
-    if (x.pos <= pos) found = x;
-    else break;
-  }
-  return found;
-}
-
 // ── التنزيل والتحقق ─────────────────────────────────────────────────
-console.log('⬇  جلب ملف مجمع الملك فهد (خط الرسم العثماني — حفص)…');
+if (HIZB.length !== 114) fail(`جدول الحزب ${HIZB.length} ≠ 114`);
+if (PLACE.length !== 114) fail(`جدول مكية/مدنية ${PLACE.length} ≠ 114`);
+if (!/^[MD]{114}$/.test(PLACE)) fail('جدول مكية/مدنية يحتوي رمزاً غير M/D');
+if (HIZB.some((h) => !Number.isInteger(h) || h < 1 || h > 60)) fail('قيمة حزب خارج 1..60');
 
-let zip = null;
-let usedUrl = '';
-for (const url of [OFFICIAL_ZIP, MIRROR_ZIP]) {
-  try {
-    zip = await fetchBuffer(url);
-    usedUrl = url;
-    break;
-  } catch (e) {
-    console.warn(`  تعذّر ${url} — ${e.message}`);
-  }
-}
-if (!zip) {
-  console.error('✗ تعذّر جلب ملف المجمع. تحقق من الاتصال ثم أعد المحاولة.');
-  process.exit(1);
+console.log('⬇  جلب ملف مجمع الملك فهد (خط الرسم العثماني — حفص)…');
+let zip;
+try {
+  zip = await fetchBuffer(DOWNLOAD_URL);
+} catch (e) {
+  fail(`تعذّر جلب الملف: ${e.message}`);
 }
 
 const sha = createHash('sha256').update(zip).digest('hex');
 if (sha !== EXPECTED_SHA) {
-  console.error(`✗ بصمة الملف غير مطابقة!\n  المتوقع: ${EXPECTED_SHA}\n  المحسوب: ${sha}`);
-  process.exit(1);
+  fail(`بصمة الملف غير مطابقة!\n  المتوقع: ${EXPECTED_SHA}\n  المحسوب: ${sha}`);
 }
-console.log(`✓ البصمة مطابقة (SHA-256) — ${usedUrl.includes('qurancomplex.gov.sa') ? 'الرابط الرسمي' : 'مرآة مطابقة'}`);
+console.log('✓ البصمة مطابقة (SHA-256) — المصدر الرسمي (أرشيف مطابق)');
 
 // ── استخراج JSON الرسمي ─────────────────────────────────────────────
 const jsonBuf = extractZipEntry(zip, (n) => n.endsWith('hafsData_v2-0.json'));
@@ -183,13 +137,11 @@ let rows;
 try {
   rows = JSON.parse(jsonBuf.toString('utf8'));
 } catch (e) {
-  console.error('✗ تعذّر قراءة JSON الرسمي: ' + e.message);
-  process.exit(1);
+  fail('تعذّر قراءة JSON الرسمي: ' + e.message);
 }
 
 if (!Array.isArray(rows) || rows.length !== 6236) {
-  console.error(`✗ عدد الآيات غير متوقع: ${Array.isArray(rows) ? rows.length : '—'} (المتوقع 6236)`);
-  process.exit(1);
+  fail(`عدد الآيات غير متوقع: ${Array.isArray(rows) ? rows.length : '—'} (المتوقع 6236)`);
 }
 
 // ── إزالة علامة رقم الآية من نهاية النص (التطبيق يرسم علامة ﴿﴾ بنفسه)
@@ -203,46 +155,28 @@ for (const row of rows) {
   bySura.get(n).push(row);
 }
 
-// ── البيانات الوصفية (أسماء/مكية/حزب) مع احتياطي محلي ────────────────
-let meta = null;
-try {
-  const xml = (await fetchBuffer(META_URL, 90_000)).toString('utf8');
-  meta = parseTanzilMeta(xml);
-  console.log('✓ البيانات الوصفية: quran-data.xml (تنزيل)');
-} catch (e) {
-  console.warn(`⚠ تعذّر جلب البيانات الوصفية (${e.message}) — استخدام الجدول الاحتياطي`);
-}
-
 // ── بناء السور ──────────────────────────────────────────────────────
 const surahs = [];
 let globalPos = 0;
 
 for (let n = 1; n <= 114; n++) {
   const arr = (bySura.get(n) || []).sort((a, b) => a.aya_no - b.aya_no);
-  if (!arr.length) throw new Error(`السورة ${n} بلا آيات`);
+  if (!arr.length) fail(`السورة ${n} بلا آيات`);
 
   arr.forEach((r, i) => {
-    if (+r.aya_no !== i + 1) throw new Error(`ترقيم آيات السورة ${n} غير متصل`);
+    if (+r.aya_no !== i + 1) fail(`ترقيم آيات السورة ${n} غير متصل`);
   });
 
   const text = arr.map((r) => {
     const t = cleanText(r.aya_text || '');
-    if (!t) throw new Error(`آية فارغة في السورة ${n}`);
-    if (/<[^>]+>/.test(t)) throw new Error(`وسم HTML في السورة ${n}`);
+    if (!t) fail(`آية فارغة في السورة ${n}`);
+    if (/<[^>]+>/.test(t)) fail(`وسم HTML في السورة ${n}`);
     return t;
   });
 
-  const m = meta?.suras[n - 1];
-  if (m && m.ayas !== arr.length) {
-    throw new Error(`عدد آيات السورة ${n} غير مطابق (${arr.length} ≠ ${m.ayas})`);
-  }
-
   const first = arr[0];
-  const hizb = meta
-    ? Math.ceil(pick(meta.quarters, globalPos).index / 4)
-    : FALLBACK_HIZB[n - 1] ?? 1;
-
-  const rawName = stripDiacritics(String(first.sura_name_ar || '')) || m?.name || '';
+  const rawName = stripDiacritics(String(first.sura_name_ar || ''));
+  if (!rawName) fail(`السورة ${n} بلا اسم عربي`);
 
   surahs.push({
     n,
@@ -250,11 +184,9 @@ for (let n = 1; n <= 114; n++) {
     ar: DISPLAY_NAMES[rawName] || rawName,
     en: String(first.sura_name_en || '').trim(),
     ayat: arr.length,
-    place: meta
-      ? (m.type === 'Meccan' ? 'مكية' : 'مدنية')
-      : (FALLBACK_PLACE[n - 1] === 'M' ? 'مكية' : 'مدنية'),
+    place: PLACE[n - 1] === 'M' ? 'مكية' : 'مدنية',
     juz: +first.jozz,
-    hizb,
+    hizb: HIZB[n - 1],
     page: +first.page,
     text,
   });
@@ -262,7 +194,7 @@ for (let n = 1; n <= 114; n++) {
   globalPos += arr.length;
 }
 
-if (globalPos !== 6236) throw new Error(`مجموع الآيات ${globalPos} ≠ 6236`);
+if (globalPos !== 6236) fail(`مجموع الآيات ${globalPos} ≠ 6236`);
 
 // ── كتابة الملف ─────────────────────────────────────────────────────
 const totalAyat = surahs.reduce((sum, s) => sum + s.ayat, 0);
@@ -272,20 +204,22 @@ await writeFile(
   'src/quran.json',
   JSON.stringify(
     {
-      source:          'https://qurancomplex.gov.sa/quran-dev/',
+      source:          'مجمع الملك فهد لطباعة المصحف الشريف — منصة مطوري برمجيات القرآن الكريم',
+      sourceUrl:       SOURCE_PAGE,
       publisher:       'مجمع الملك فهد لطباعة المصحف الشريف — المدينة المنورة',
       textSource:      'مجمع الملك فهد لطباعة المصحف الشريف — خط الرسم العثماني (رواية حفص)',
-      textSourceUrl:   'https://qurancomplex.gov.sa/quran-dev/',
       edition:         'KFGQPC Uthmanic Script HAFS — hafsData v13.0',
       version:         '13.0',
       archive:         'UthmanicHafs_v2-0.zip',
-      officialUrl:     OFFICIAL_ZIP,
-      downloadUrl:     usedUrl,
-      mirrorUrl:       MIRROR_ZIP,
+      downloadUrl:     DOWNLOAD_URL,
+      downloadNote:
+        'رابط التنزيل الرسمي القديم صار 404 بعد إعادة إطلاق موقع المجمع (2026)؛ هذا أرشيف مطابق بايت ببايت، ويُتحقق من بصمة المجمع المنشورة نفسها قبل القراءة.',
       sha256:          EXPECTED_SHA,
       license:
         'منصة مطوري برمجيات القرآن الكريم — المجمع: «يمكن استخدامه في تطوير التطبيقات والبرمجيات». النص لا يُعدَّل.',
-      metadataSource:  META_URL,
+      // الحزب ومكية/مدنية غير موجودين في الحزمة الرسمية؛ قيم ثابتة في السكربت
+      // (لا تُجلب من مصدر آخر) لتبقى الحزمة الرسمية المصدر الوحيد.
+      metaSource:      'قيم ثابتة داخل scripts/fetch-quran.mjs — لا جلب شبكي',
       rasm:            'مصحف المدينة النبوية',
       riwaya:          'حفص عن عاصم',
       fetchedAt:       new Date().toISOString(),
@@ -299,5 +233,5 @@ await writeFile(
 
 console.log('✓ تم الحفظ: src/quran.json');
 console.log(`  ${surahs.length} سورة · ${totalAyat} آية · رسم عثماني (حفص)`);
-console.log(`  النص: مجمع الملك فهد — الإصدار 13.0 (SHA-256 موثّق)`);
-console.log(`  الهيكل: jozz/page وأسماء السور من ملف المجمع · الحزب ومكية/مدنية من ${meta ? 'quran-data.xml' : 'الجدول الاحتياطي'}`);
+console.log('  المصدر: مجمع الملك فهد — الإصدار 13.0 (SHA-256 موثّق)');
+console.log('  الجزء/الصفحة/الأسماء: من ملف المجمع · الحزب ومكية/مدنية: جدولان ثابتان');

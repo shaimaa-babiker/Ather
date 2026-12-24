@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
-  Linking,
   Pressable,
   Text,
   TextInput,
@@ -15,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONTS } from '../../src/theme';
 import { useData, useToast } from '../../src/store';
 import { ar, dkey } from '../../src/util';
-import { ALL_ADHKAR, ADHKAR, getSet } from '../../src/data';
+import { ALL_ADHKAR, getSet } from '../../src/data';
 import { BeadsIcon, Ornament, PatternBG } from '../../src/art';
 import { MOSQUE_IMAGES } from '../../assets/images';
 
@@ -366,36 +365,6 @@ export default function Adhkar() {
           </Pressable>
         ) : null}
       </View>
-
-      {/* ── Source ── */}
-      <Pressable
-        onPress={() => Linking.openURL('https://www.hisnmuslim.com').catch(() => {})}
-        style={{
-          flexDirection: 'row-reverse',
-          alignItems: 'center',
-          gap: 6,
-          marginTop: 10,
-          paddingHorizontal: 2,
-        }}>
-        <Ionicons name="shield-checkmark-outline" size={13} color={GOLD} />
-        <Text
-          style={{
-            flex: 1,
-            fontFamily: FONTS.ui,
-            fontSize: 11,
-            lineHeight: 17,
-            color: MUTED,
-            textAlign: 'right',
-          }}>
-          النصوص من الموقع الرسمي لكتاب «حصن المسلم» — سعيد بن علي بن وهف القحطاني
-        </Text>
-        <Ionicons name="open-outline" size={12} color={MUTED} />
-      </Pressable>
-
-      {/* ── Other sets section label ── */}
-      <SectionHeader
-        label={q ? `نتائج البحث (${ar(otherSets.length)})` : `أبواب الكتاب (${ar(otherSets.length)})`}
-      />
     </View>
   );
 
@@ -416,38 +385,6 @@ export default function Adhkar() {
     </View>
   );
 
-  const renderFooter = () => (
-    <View
-      style={{
-        marginTop: 16,
-        padding: 14,
-        borderRadius: 16,
-        backgroundColor: '#FAF8F5',
-        borderWidth: 1,
-        borderColor: BORDER,
-        gap: 6,
-      }}>
-      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 7 }}>
-        <Ionicons name="library-outline" size={15} color={GOLD} />
-        <Text style={{ fontFamily: FONTS.uiBold, fontSize: 12, color: NAVY }}>
-          مصدر البيانات
-        </Text>
-      </View>
-      <Text
-        style={{
-          fontFamily: FONTS.ui,
-          fontSize: 11,
-          lineHeight: 18,
-          color: MUTED,
-          textAlign: 'right',
-        }}>
-        نصوص الأذكار وأعدادها من الموقع الرسمي لكتاب «حصن المسلم من أذكار الكتاب والسنة».
-        وتخريج أذكار الصباح والمساء — أرقام الأحاديث ودرجاتها — من قاعدة بيانات
-        Seen-Arabic برخصة MIT. تخريج بقية الأبواب في حواشي الكتاب المطبوع.
-      </Text>
-    </View>
-  );
-
   return (
     <View style={{ flex: 1, backgroundColor: BG, paddingTop: ins.top + 6, paddingHorizontal: 16 }}>
       <FlatList
@@ -456,7 +393,6 @@ export default function Adhkar() {
         renderItem={renderSet}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
-        ListFooterComponent={renderFooter}
         initialNumToRender={12}
         maxToRenderPerBatch={16}
         windowSize={9}

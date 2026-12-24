@@ -57,6 +57,11 @@ and a web export as the minimum verification.
   - `app/surah/[id].tsx` — Quran reader (large file, ~1.5k lines).
   - `app/adhkar/[id].tsx` — dhikr counter flow.
   - `app/names.tsx`, `app/qibla.tsx`, `app/settings.tsx`, `app/favorites.tsx`.
+- **Quran.ws engine (optional, off by default):** `app/engine/[id].tsx` renders printed mushaf
+  pages through `@quran.ws/qvp-react-native` — a native module that needs `expo prebuild` and
+  the page data in the bundle. `src/engine/` holds the wrapper; `settings.engineReader` routes
+  `/surah/[id]` there when the native side is linked. See `QURAN_ENGINE.md`. Never import
+  `@quran.ws/engine`: that is the web/WASM package and cannot run on native.
 - **State:** `src/store.tsx` — React Context + `AsyncStorage` under key `noor:v2`.
   Exposes `useStore`, `useSettings`, `useData`, `useToast`, `useTheme`.
   Settings and user data are merged with defaults on hydration; writes are debounced

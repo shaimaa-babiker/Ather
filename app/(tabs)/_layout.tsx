@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONTS } from '../../src/theme';
 import { useData, useTheme } from '../../src/store';
-import { BeadsIcon, BookIcon, HandsIcon } from '../../src/art';
+import { BeadsIcon, BookIcon, DuaIcon } from '../../src/art';
 import { dkey } from '../../src/util';
 
 function Bar({ state, navigation }: any) {
@@ -33,7 +33,7 @@ function Bar({ state, navigation }: any) {
     },
     duas: {
       label: 'الأدعية',
-      ic: (c: string) => <HandsIcon size={22} color={c} />,
+      ic: (c: string) => <DuaIcon size={30} color={c} />,
     },
     more: {
       label: 'المزيد',

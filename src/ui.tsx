@@ -50,6 +50,7 @@ export function Segmented({ options, value, onChange, small }: any) {
   const n = options.length; const idx = Math.max(0, options.findIndex((o: any) => o.key === value));
   const sw = w > 0 ? (w - 6) / n : 0;
   useEffect(() => { if (sw > 0) Animated.spring(x, { toValue: (n - 1 - idx) * sw, useNativeDriver: true, speed: 20, bounciness: 4 }).start(); }, [idx, sw]);
+  const activeInk = p.mode === 'dark' ? p.n1 : '#FFFFFF';
   return (
     <View onLayout={(e) => { const nw = e.nativeEvent.layout.width; setW(nw); if (sw === 0) x.setValue((n - 1 - idx) * ((nw - 6) / n)); }}
       style={{ flexDirection: 'row-reverse', backgroundColor: p.bgSoft, borderRadius: 6, padding: 3, borderWidth: 1, borderColor: p.line, height: small ? 36 : 42 }}>
@@ -58,7 +59,7 @@ export function Segmented({ options, value, onChange, small }: any) {
         const on = o.key === value;
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
-            <Text style={{ fontFamily: FONTS.uiBold, fontSize: small ? 12 : 13, color: on ? '#FFFFFF' : p.inkS }}>{o.label}</Text>
+            <Text style={{ fontFamily: FONTS.uiBold, fontSize: small ? 12 : 13, color: on ? activeInk : p.inkS }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -157,7 +158,7 @@ export function Toggle({ value, onChange }: any) {
   return (
     <Pressable onPress={() => onChange(!value)} hitSlop={6}>
       <View style={{ width: 52, height: 30, borderRadius: 999, backgroundColor: value ? p.gold : p.line, justifyContent: 'center' }}>
-        <Animated.View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff', transform: [{ translateX: tx }] }} />
+        <Animated.View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: p.mode === 'dark' ? p.n1 : '#fff', transform: [{ translateX: tx }] }} />
       </View>
     </Pressable>
   );
@@ -178,8 +179,26 @@ export function Stepper({ value, min, max, onChange, display }: any) {
   );
 }
 
-export function Sheet({ visible, onClose, title, children }: any) {
-  const { p } = useTheme();
+export function Sheet({ visible, onClose, title, children, bottom = false }: any) {
+  const { p } = useTheme(); const ins = useSafeAreaInsets();
+  if (bottom) return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: p.scrim, justifyContent: 'flex-end' }}>
+        <Pressable onPress={() => { }} style={{ width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '88%', backgroundColor: p.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: p.gold + '44', paddingBottom: ins.bottom + 14 }}>
+          <View style={{ width: 42, height: 4, borderRadius: 2, backgroundColor: p.line, alignSelf: 'center', marginTop: 10, marginBottom: 8 }} />
+          <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 10 }}>
+            <Text style={{ fontFamily: FONTS.display, fontSize: 22, color: p.ink }}>{title}</Text>
+            <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="إغلاق" style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: p.bgSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={17} color={p.inkS} />
+            </Pressable>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+            {children}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: p.scrim, justifyContent: 'center', alignItems: 'center', padding: 20 }}>

@@ -6,7 +6,8 @@ import { FONTS } from '../src/theme';
 import { useData, useTheme, useToast } from '../src/store';
 import { ar } from '../src/util';
 import { getDua, getSet, NAMES, surah } from '../src/data';
-import { StarMedallion } from '../src/art';
+import { dbGetDuaaStageById } from '../src/db';
+import { DuaIcon, StarMedallion } from '../src/art';
 import { Badge, Chip, Empty, Header, Reveal, Screen } from '../src/ui';
 
 export default function Favorites() {
@@ -17,7 +18,22 @@ export default function Favorites() {
     data.favS.forEach((n: number) => { const s = surah(n); if (s) l.push({ k: 'S', id: n, t: 'سورة ' + s.ar, sub: 'القرآن · ' + ar(s.ayat) + ' آية', r: '/surah/' + n, medal: n }); });
     data.favN.forEach((n: number) => l.push({ k: 'N', id: n, t: NAMES[n - 1].ar, sub: 'أسماء الله الحسنى · ' + NAMES[n - 1].tr, r: '/names', medal: n }));
     data.favA.forEach((x: string) => { const parts = x.split(':'); const s = getSet(parts[0]); const i = parseInt(parts[1], 10); if (s && s.items[i]) l.push({ k: 'A', id: x, t: s.items[i].text.slice(0, 32) + '…', sub: s.title + ' · الذكر ' + ar(i + 1), r: '/adhkar/' + parts[0] + '?i=' + i, ic: 'leaf-outline' }); });
-    data.favD.forEach((x: string) => { const d = getDua(x); if (d) l.push({ k: 'D', id: x, t: d.title, sub: 'الأدعية · ' + d.ref, r: '/duas', ic: 'hand-left-outline' }); });
+    data.favD.forEach((x: string) => {
+      const stageDua = dbGetDuaaStageById(x);
+      if (stageDua) {
+        l.push({
+          k: 'D',
+          id: x,
+          t: stageDua.text.slice(0, 36) + '…',
+          sub: (stageDua.type === 'quran' ? 'دعاء قرآني' : stageDua.type === 'prophetic' ? 'دعاء نبوي' : 'دعاء مأثور'),
+          r: '/duas',
+          isDua: true,
+        });
+      } else {
+        const d = getDua(x);
+        if (d) l.push({ k: 'D', id: x, t: d.title, sub: 'الأدعية', r: '/duas', isDua: true });
+      }
+    });
     return f === 'all' ? l : l.filter((x) => x.k === f);
   }, [data, f]);
   return (
@@ -33,7 +49,15 @@ export default function Favorites() {
       {items.map((x, i) => (
         <Reveal key={x.k + x.id} delay={i * 35}>
           <Pressable onPress={() => router.push(x.r)} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12, backgroundColor: p.card, borderRadius: 14, borderWidth: 1, borderColor: p.line, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 8 }}>
-            {x.medal != null ? <StarMedallion n={x.medal} size={38} color={p.gold} textColor={p.ink} /> : <Badge icon={x.ic} size={38} />}
+            {x.medal != null ? (
+              <StarMedallion n={x.medal} size={38} color={p.gold} textColor={p.ink} />
+            ) : x.isDua ? (
+              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: p.goldBg, alignItems: 'center', justifyContent: 'center' }}>
+                <DuaIcon size={21} color={p.gold} />
+              </View>
+            ) : (
+              <Badge icon={x.ic} size={38} />
+            )}
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ fontFamily: FONTS.uiBold, fontSize: 14, color: p.ink, textAlign: 'right' }}>{x.t}</Text>
               <Text style={{ fontFamily: FONTS.ui, fontSize: 11, color: p.inkF, textAlign: 'right' }}>{x.sub}</Text>

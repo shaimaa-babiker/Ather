@@ -1,0 +1,3 @@
+# Flatten node_modules. pnpm's default layout nests native sources so deeply
+# that CMake object paths exceed Windows' 260-character limit.
+nodeLinker: hoisted

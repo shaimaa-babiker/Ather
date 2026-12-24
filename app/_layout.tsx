@@ -1,24 +1,30 @@
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { Stack } from 'expo-router';
+import React, { useEffect, type ReactNode } from 'react';
+import { Platform, Text, View, useWindowDimensions } from 'react-native';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold } from '@expo-google-fonts/tajawal';
-import { StoreProvider, useData, useTheme } from '../src/store';
-import { LocationProvider } from '../src/location';
+import { StoreProvider, useData, useSettings, useTheme } from '../src/store';
+import { LocationProvider, usePrayerLocation } from '../src/location';
+import { useAzkarNotifications, requestNotificationPermission } from '../src/notifications';
+import { LocationPermissionModal } from '../src/LocationPermissionModal';
 import { PlayerProvider, MiniPlayer } from '../src/player';
 import { FONTS } from '../src/theme';
-import { Crescent, MosqueScene, Ornament, PatternBG, StarMedallion } from '../src/art';
-import { Reveal, ToastHost } from '../src/ui';
-import { MOSQUE_IMAGES } from '../assets/images';
+import { Crescent, Ornament, PatternBG } from '../src/art';
+import { ToastHost } from '../src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => { });
 
 function WebChrome() {
   const { p, dark } = useTheme();
+  // Cache printed Quran.ws pages only; recitation is stored only by explicit Download taps.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').catch(() => { });
+  }, []);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl';
@@ -70,75 +76,27 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function Splash({ onDone }: any) {
-  const o = useRef(new Animated.Value(1)).current;
-  const [hint, setHint] = useState(false);
-  const started = useRef(Date.now()); const exiting = useRef(false);
-  const exit = () => {
-    if (exiting.current) return; exiting.current = true;
-    onDone();
-  };
-  useEffect(() => { const a = setTimeout(() => setHint(true), 1100); const b = setTimeout(exit, 3000); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
-  return (
-    <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, opacity: o, backgroundColor: '#091525' }}>
-      <Pressable style={{ flex: 1 }} onPress={() => { if (Date.now() - started.current > 500) exit(); }}>
-        {/* Full-bleed background grand mosque photography from Stitch */}
-        <Image source={MOSQUE_IMAGES.splash} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
-        {/* Navy-blue cinematic scrim — same blue as home hero card (#0B1E38) */}
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(9, 27, 56, 0.55)' }} />
-
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 90, paddingBottom: 50 }}>
-          <View style={{ flex: 1, minHeight: 20 }} />
-
-          {/* Brand Identity: أَثَـر / ATHAR / أثرٌ باقٍ ونورٌ للقلوب */}
-          <View style={{ alignItems: 'center', marginBottom: 24 }}>
-            <Reveal delay={100}>
-              <Text style={{ fontFamily: FONTS.display, fontSize: 68, color: '#FFFFFF', textAlign: 'center', lineHeight: 80, textShadowColor: 'rgba(0,0,0,0.95)', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 28 }}>
-                أَثَـر
-              </Text>
-            </Reveal>
-            <Reveal delay={250}>
-              <Text style={{ fontFamily: FONTS.uiBold, fontSize: 13, color: '#E0B86C', letterSpacing: 5.5, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 }}>
-                A T H A R
-              </Text>
-            </Reveal>
-            <Reveal delay={380}>
-              <Text style={{ fontFamily: FONTS.displayReg, fontSize: 15, color: 'rgba(255,255,255,0.88)', textAlign: 'center', marginTop: 10, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 }}>
-                أثرٌ باقٍ ونورٌ للقلوب
-              </Text>
-            </Reveal>
-          </View>
-
-          {/* Feature Frosted Pill Badge */}
-          <Reveal delay={500}>
-            <View style={{ backgroundColor: 'rgba(11, 27, 56, 0.55)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.25)', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 28, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.6, shadowRadius: 24 } as any}>
-              <Text style={{ fontFamily: FONTS.uiMed, fontSize: 11.5, color: 'rgba(255,255,255,0.92)', textAlign: 'center' }}>
-                القرآن الكريم  <Text style={{ color: '#E0B86C', fontSize: 10 }}>✦</Text>  الأذكار  <Text style={{ color: '#E0B86C', fontSize: 10 }}>✦</Text>  أسماء الله الحسنى  <Text style={{ color: '#E0B86C', fontSize: 10 }}>✦</Text>  الأدعية
-              </Text>
-            </View>
-          </Reveal>
-
-          {/* Quranic Verse Box with Islamic 8-Point Star */}
-          <Reveal delay={650} style={{ width: '100%', maxWidth: 330, marginBottom: 24 }}>
-            <View style={{ backgroundColor: 'rgba(11, 27, 56, 0.50)', borderWidth: 1, borderColor: 'rgba(224, 184, 108, 0.28)', borderRadius: 20, paddingVertical: 20, paddingHorizontal: 18, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.5, shadowRadius: 32 } as any}>
-              <StarMedallion size={24} color="#E0B86C" />
-              <Text style={{ fontFamily: FONTS.display, fontSize: 22, color: '#E0B86C', textAlign: 'center', marginTop: 8, textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 }}>
-                « وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ »
-              </Text>
-
-            </View>
-          </Reveal>
-
-          <View style={{ flex: 1, minHeight: 10 }} />
-        </View>
-
-      </Pressable>
-    </Animated.View>
-  );
-}
-
 function Inner() {
   const { hydrated } = useData();
+  const { settings, setSettings } = useSettings();
+  const prayerLoc = usePrayerLocation();
+  useAzkarNotifications(prayerLoc, settings);
+  const pathname = usePathname();
+
+  // Ask for OS notification permission once, after the location question is answered.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!settings.notifAzkar || settings.notifPromptAsked) return;
+    if (!settings.geoAsked && !settings.geoPromptDismissed) return;
+    let active = true;
+    requestNotificationPermission()
+      .then((perm) => {
+        if (!active) return;
+        setSettings(perm.status === 'denied' ? { notifPromptAsked: true, notifAzkar: false } : { notifPromptAsked: true });
+      })
+      .catch(() => { if (active) setSettings({ notifPromptAsked: true }); });
+    return () => { active = false; };
+  }, [hydrated, settings.notifAzkar, settings.notifPromptAsked, settings.geoAsked, settings.geoPromptDismissed, setSettings]);
   const [fonts] = useFonts({
     Amiri_400Regular,
     Amiri_700Bold,
@@ -150,22 +108,21 @@ function Inner() {
     Tajawal_800ExtraBold,
   });
   const ready = hydrated && fonts;
-  const [intro, setIntro] = useState(true);
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => { }); }, [ready]);
   const { p, dark } = useTheme();
-  if (!ready) return <View style={{ flex: 1, backgroundColor: p.bg }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#050E1E' }} />;
   return (
     <PlayerProvider>
-      <StatusBar style={intro || dark ? 'light' : 'dark'} />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <WebChrome />
       <Frame>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.bg }, animation: 'none' }}>
-          <Stack.Screen name="(tabs)" /><Stack.Screen name="surah/[id]" /><Stack.Screen name="adhkar/[id]" />
-          <Stack.Screen name="names" /><Stack.Screen name="qibla" /><Stack.Screen name="settings" /><Stack.Screen name="favorites" />
+          <Stack.Screen name="(tabs)" /><Stack.Screen name="surah/[id]" /><Stack.Screen name="engine/[id]" /><Stack.Screen name="adhkar/[id]" />
+          <Stack.Screen name="names" /><Stack.Screen name="qibla" /><Stack.Screen name="prayer" /><Stack.Screen name="settings" /><Stack.Screen name="favorites" />
         </Stack>
         <MiniPlayer /><ToastHost />
+        {pathname === '/' ? <LocationPermissionModal /> : null}
       </Frame>
-      {intro ? <Splash onDone={() => setIntro(false)} /> : null}
     </PlayerProvider>
   );
 }

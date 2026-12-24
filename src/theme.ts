@@ -4,7 +4,166 @@ export const QSIZES = [18, 21, 25, 30];
 export const FLABELS = ['صغير', 'متوسط', 'كبير', 'أكبر'];
 export type Mode = 'light' | 'dark';
 export type Accent = 'royal' | 'emerald' | 'dusk';
+export type MushafPaper = 'theme' | 'blue' | 'green' | 'beige' | 'gray';
+export type MushafReadingMode = 'page' | 'verse';
+export type MushafScrollDirection = 'horizontal' | 'vertical';
 export const ACCENTS: { key: Accent; label: string }[] = [{ key: 'royal', label: 'الملكي' }, { key: 'emerald', label: 'الزمردي' }, { key: 'dusk', label: 'الشفق' }];
+export interface MushafPaperTheme {
+  key: MushafPaper;
+  label: string;
+  icon: string;
+  light: string;
+  dark: string;
+  lightInk: string;
+  darkInk: string;
+  frameBorder: string;
+  darkFrameBorder: string;
+  frameFill: string;
+  darkFrameFill: string;
+  frameHairline: string;
+  darkFrameHairline: string;
+  ornament: string;
+  darkOrnament: string;
+  accent: string;
+  darkAccent: string;
+  swatchBg: string;
+  swatchBorder: string;
+  swatchFill: string;
+}
+
+export interface ResolvedMushafPalette {
+  paper: string;
+  ink: string;
+  frameBorder: string;
+  frameFill: string;
+  frameHairline: string;
+  ornament: string;
+  accent: string;
+}
+
+export const MUSHAF_PAPERS: MushafPaperTheme[] = [
+  {
+    key: 'gray',
+    label: 'رمادي',
+    icon: 'moon-outline',
+    light: '#FFFFFF',
+    dark: '#15191E',
+    lightInk: '#000000',
+    darkInk: '#F1F3F5',
+    frameBorder: '#A8ACB0',
+    darkFrameBorder: '#646C75',
+    frameFill: '#F0F1F2',
+    darkFrameFill: '#1F252C',
+    frameHairline: '#D4D7DB',
+    darkFrameHairline: '#323A45',
+    ornament: '#92979D',
+    darkOrnament: '#858E99',
+    accent: '#6E747A',
+    darkAccent: '#9CA3AF',
+    swatchBg: '#FFFFFF',
+    swatchBorder: '#9EA3A8',
+    swatchFill: '#EAECEF',
+  },
+  {
+    key: 'beige',
+    label: 'بيج',
+    icon: 'cafe-outline',
+    light: '#FCF7EF',
+    dark: '#221B15',
+    lightInk: '#000000',
+    darkInk: '#F8F0E5',
+    frameBorder: '#A88B6A',
+    darkFrameBorder: '#8B7055',
+    frameFill: '#F3E8D8',
+    darkFrameFill: '#2F251D',
+    frameHairline: '#D9C8B4',
+    darkFrameHairline: '#45372B',
+    ornament: '#9C8265',
+    darkOrnament: '#9D8266',
+    accent: '#7D6346',
+    darkAccent: '#B69A7B',
+    swatchBg: '#FAF3E8',
+    swatchBorder: '#9C8265',
+    swatchFill: '#EAE0D2',
+  },
+  {
+    key: 'green',
+    label: 'أخضر',
+    icon: 'leaf-outline',
+    light: '#FAFDF6',
+    dark: '#0F1F18',
+    lightInk: '#000000',
+    darkInk: '#EDF6EE',
+    frameBorder: '#8FA87C',
+    darkFrameBorder: '#5D8062',
+    frameFill: '#EDF3E3',
+    darkFrameFill: '#182D23',
+    frameHairline: '#C5D5B6',
+    darkFrameHairline: '#2A4535',
+    ornament: '#8AA572',
+    darkOrnament: '#6E9674',
+    accent: '#5F784E',
+    darkAccent: '#86AE8B',
+    swatchBg: '#F7FAF1',
+    swatchBorder: '#8AA572',
+    swatchFill: '#DCE6CF',
+  },
+  {
+    key: 'blue',
+    label: 'أزرق',
+    icon: 'sunny-outline',
+    light: '#F4F9FD',
+    dark: '#0D1B2A',
+    lightInk: '#000000',
+    darkInk: '#ECF4FA',
+    frameBorder: '#85A4C4',
+    darkFrameBorder: '#53779B',
+    frameFill: '#ECF4FB',
+    darkFrameFill: '#15283C',
+    frameHairline: '#BDD2E6',
+    darkFrameHairline: '#26415E',
+    ornament: '#7FA2C4',
+    darkOrnament: '#668FB8',
+    accent: '#5A7FA3',
+    darkAccent: '#82A8CE',
+    swatchBg: '#F1F7FD',
+    swatchBorder: '#789BC0',
+    swatchFill: '#D8E6F3',
+  },
+];
+
+export function normalizeMushafPaper(value: unknown): MushafPaper {
+  return value === 'blue' || value === 'green' || value === 'beige' || value === 'gray' || value === 'theme' ? value : 'theme';
+}
+export function normalizeMushafReadingMode(value: unknown): MushafReadingMode {
+  return value === 'verse' ? 'verse' : 'page';
+}
+export function normalizeMushafScrollDirection(value: unknown): MushafScrollDirection {
+  return value === 'vertical' ? 'vertical' : 'horizontal';
+}
+export function mushafPalette(mode: Mode, paper: MushafPaper): ResolvedMushafPalette {
+  const key = paper === 'theme' ? 'blue' : paper;
+  const selected = MUSHAF_PAPERS.find((item) => item.key === key) || MUSHAF_PAPERS[3];
+  return mode === 'dark'
+    ? {
+        paper: selected.dark,
+        ink: selected.darkInk,
+        frameBorder: selected.darkFrameBorder,
+        frameFill: selected.darkFrameFill,
+        frameHairline: selected.darkFrameHairline,
+        ornament: selected.darkOrnament,
+        accent: selected.darkAccent,
+      }
+    : {
+        paper: selected.light,
+        ink: selected.lightInk,
+        frameBorder: selected.frameBorder,
+        frameFill: selected.frameFill,
+        frameHairline: selected.frameHairline,
+        ornament: selected.ornament,
+        accent: selected.accent,
+      };
+}
 
 // ── Siraj palette: Navy Blue (#0A1C38 / #000080) · Silver (#C0C0C0) · Clean White (#FFFFFF) ──
 const NAVY        = '#0A1C38';

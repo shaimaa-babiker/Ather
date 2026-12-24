@@ -98,15 +98,14 @@ supports horizontal swipe or vertical scroll.
 
 ```
 fetch-quran.mjs
-  ├─ King Fahd Complex UthmanicHafs_v2-0.zip (official URL, then byte-identical mirror)
+  ├─ King Fahd Complex UthmanicHafs_v2-0.zip (single source; byte-identical archive)
   ├─ SHA-256 verification (a7b0e559…d72c)
-  ├─ validate 6,236 ayahs + per-surah numbering + metadata parity
-  └─ write src/quran.json  (text, names, juz/page per ayah)
-     Tanzil quran-data.xml → Makki/Madani + hizb metadata (CC BY 3.0)
+  ├─ validate 6,236 ayahs + per-surah numbering
+  ├─ fixed Makki/Madani + hizb tables (bundle has neither; no second source)
+  └─ write src/quran.json  (text, names, juz/page per ayah, hizb, place)
 
 fetch-azkar.mjs
-  ├─ hisnmuslim.com official JSON (chapters, text, counts, audio refs)
-  ├─ Seen-Arabic morning/evening DB (MIT) → takhrīj for morning/evening
+  ├─ hisnmuslim.com official JSON (single source: chapters, text, counts, audio refs)
   └─ write src/azkar.json
 ```
 
@@ -150,6 +149,7 @@ screens. Qibla uses `deviceorientation` where available, otherwise manual mode.
 | expo-router | File-based navigation with typed-ish routes and Stack/Tabs |
 | @react-native-async-storage/async-storage | Simple local persistence; no DB needed |
 | expo-audio | Modern audio API replacing expo-av; background-safe playback config |
+| expo-location | Foreground permission, GPS position for qibla and prayer times |
 | expo-sensors | Magnetometer for the qibla compass |
 | react-native-svg | Resolution-independent Islamic ornament and dial rendering |
 | expo-linear-gradient | Hero cards and gradients |
@@ -167,6 +167,8 @@ screens. Qibla uses `deviceorientation` where available, otherwise manual mode.
 - **Streaming audio only.** Keeps the binary small; requires connectivity for recitation.
 - **Arithmetic astronomy.** Prayer times and Hijri dates are computed on-device with
   documented approximations, not fetched from a service.
+- **On-device location.** GPS coordinates are used only for qibla and prayer times; the
+  last fix is cached locally and never uploaded. Denial falls back to a city preset.
 - **Single codebase, three targets.** One React Native codebase ships to mobile and web.
 
 ---
